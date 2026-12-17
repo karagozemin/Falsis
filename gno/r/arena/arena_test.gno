@@ -7,7 +7,7 @@ import (
 
 func TestRenderHomeEmpty(t *testing.T) {
 	out := Render("")
-	if !strings.Contains(out, "ProofStep") || !strings.Contains(out, "No claims yet") {
+	if !strings.Contains(out, "Falsis") || !strings.Contains(out, "No claims yet") {
 		t.Fatal("home page must render the title and the empty state")
 	}
 }

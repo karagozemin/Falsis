@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys ProofStep in dependency order: p/life -> p/trace -> r/arena.
+# Deploys Falsis in dependency order: p/life -> p/trace -> r/arena.
 # Works on Linux and macOS (bash 3.2+, perl).
 #
 #   ADDR=g1... KEY=mykey NET=testnet ./scripts/deploy.sh             # deploy to Onyx
@@ -39,9 +39,9 @@ grep -rl YOURADDR "$BUILD" | while read -r f; do perl -pi -e "s/YOURADDR/$ADDR/g
 
 if [ "$NET" = mainnet ] && [ "$SIMULATE" != 1 ]; then
   echo "About to publish PERMANENT mainnet paths:"
-  echo "  gno.land/p/$ADDR/proofstep/life"
-  echo "  gno.land/p/$ADDR/proofstep/trace"
-  echo "  gno.land/r/$ADDR/proofstep/arena"
+  echo "  gno.land/p/$ADDR/falsis/life"
+  echo "  gno.land/p/$ADDR/falsis/trace"
+  echo "  gno.land/r/$ADDR/falsis/arena"
   printf "Type 'yes' to continue: "; read -r ok; [ "$ok" = yes ] || exit 1
 fi
 
@@ -105,7 +105,7 @@ verify_source() { # path dir
 
 SIM_FAILED=0
 deploy() { # kind name
-  local path="gno.land/$1/$ADDR/proofstep/$2"
+  local path="gno.land/$1/$ADDR/falsis/$2"
   echo "==> $path"
   if [ "$SIMULATE" = 1 ]; then
     if gnokey maketx addpkg \
@@ -143,5 +143,5 @@ if [ "$SIMULATE" = 1 ]; then
     exit 1
   fi
 else
-  echo "Arena: $WEB/r/$ADDR/proofstep/arena"
+  echo "Arena: $WEB/r/$ADDR/falsis/arena"
 fi

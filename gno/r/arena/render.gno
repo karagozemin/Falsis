@@ -4,7 +4,7 @@ import (
 	"chain/runtime"
 	"strconv"
 
-	"gno.land/p/YOURADDR/proofstep/life"
+	"gno.land/p/YOURADDR/falsis/life"
 )
 
 const listLimit = 25
@@ -14,7 +14,7 @@ func Render(path string) string {
 	if hasPrefix(path, "claim/") {
 		id, err := strconv.Atoi(path[len("claim/"):])
 		if err != nil || id < 1 || id > len(claims) {
-			return "# Claim not found\n\n[Back to the arena](/r/YOURADDR/proofstep/arena)\n"
+			return "# Claim not found\n\n[Back to the arena](/r/YOURADDR/falsis/arena)\n"
 		}
 		return renderClaim(claims[id-1])
 	}
@@ -23,7 +23,7 @@ func Render(path string) string {
 
 func renderHome() string {
 	open, slashed, final := openCount, slashedCount, finalCount
-	out := "# ProofStep — Life Arena\n\n"
+	out := "# Falsis — Life Arena\n\n"
 	out += "**Compute anywhere. Verify on Gno.land.** 1,024 generations off-chain. One disputed step on-chain. One verdict.\n\n"
 	out += "A proposer simulates Conway's Game of Life off-chain and posts the result with the Merkle root of every generation and a GNOT bond. " +
 		"Anyone can recompute it. If a single generation is wrong, a one-step fraud proof makes this realm recompute **just that generation**; " +
@@ -41,7 +41,7 @@ func renderHome() string {
 		shown := 0
 		for i := len(claims) - 1; i >= 0 && shown < listLimit; i-- {
 			c := claims[i]
-			out += "| [" + strconv.Itoa(c.ID) + "](/r/YOURADDR/proofstep/arena:claim/" + strconv.Itoa(c.ID) + ") | " +
+			out += "| [" + strconv.Itoa(c.ID) + "](/r/YOURADDR/falsis/arena:claim/" + strconv.Itoa(c.ID) + ") | " +
 				badge(c) + " | " + strconv.Itoa(c.Gens) + " | " + strconv.Itoa(c.Final.Population()) + " | " +
 				gnot(c.Bond) + " | " + short(c.Proposer.String()) + " |\n"
 			shown++
@@ -54,7 +54,7 @@ func renderHome() string {
 	out += "2. **Watch.** The proposer publishes the leaf hashes. Any watcher recomputes the trace with the same engine and compares leaf by leaf.\n"
 	out += "3. **Catch.** At the first wrong generation `g`, the watcher calls `Challenge` with board `g-1`, the proposer's leaf `g` and two Merkle paths. The realm runs `Step` once.\n"
 	out += "4. **Settle.** Fraud proven: the bond goes to the challenger. No fraud before the deadline: `Finalize` returns the bond.\n\n"
-	out += "Rules live in two pure packages anyone can import: `p/.../proofstep/life` (64×64 torus, B3/S23, bit-parallel) and `p/.../proofstep/trace` (domain-separated SHA-256 Merkle trace, one-step fraud proofs).\n"
+	out += "Rules live in two pure packages anyone can import: `p/.../falsis/life` (64×64 torus, B3/S23, bit-parallel) and `p/.../falsis/trace` (domain-separated SHA-256 Merkle trace, one-step fraud proofs).\n"
 	return out
 }
 
@@ -92,7 +92,7 @@ func renderClaim(c *Claim) string {
 		if h <= c.Deadline {
 			out += "## Open for challenges\n\n**" + i64(c.Deadline-h) + "** block(s) left (until block " + i64(c.Deadline) +
 				"). Bond at stake: **" + gnot(c.Bond) + "**.\n\n"
-			out += "Recompute the trace and look for a wrong generation:\n\n```\nproofstep watch -claim " + strconv.Itoa(c.ID) + " -trace <leaves.json>\n```\n\n"
+			out += "Recompute the trace and look for a wrong generation:\n\n```\nfalsis watch -claim " + strconv.Itoa(c.ID) + " -trace <leaves.json>\n```\n\n"
 		} else {
 			out += "## Window closed\n\nNo fraud was proven before block " + i64(c.Deadline) + ". Anyone can call `Finalize(" +
 				strconv.Itoa(c.ID) + ")` to return the bond to the proposer.\n\n"
@@ -106,7 +106,7 @@ func renderClaim(c *Claim) string {
 	out += "| Published trace | " + c.TraceURI + " |\n"
 	out += "| Opened at block | " + i64(c.OpenedAt) + " |\n"
 	out += "| Challenge deadline | block " + i64(c.Deadline) + " |\n\n"
-	out += "[Back to the arena](/r/YOURADDR/proofstep/arena)\n"
+	out += "[Back to the arena](/r/YOURADDR/falsis/arena)\n"
 	return out
 }
 

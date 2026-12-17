@@ -1,13 +1,13 @@
-// Command proofstep is the off-chain half of ProofStep — Life Arena.
+// Command falsis is the off-chain half of Falsis — Life Arena.
 //
 // It uses byte-identical copies of the on-chain packages (internal/life and
 // internal/trace are generated from gno/p/* by scripts/sync_cli.sh), so the
 // trace it computes is exactly what the realm would compute.
 //
-//	proofstep propose -seed rpentomino -gens 1024 [-cheat 617] -out trace.json
-//	proofstep watch   -trace trace.json -claim 1
-//	proofstep seed    acorn
-//	proofstep bench   -seed rpentomino -gens 64
+//	falsis propose -seed rpentomino -gens 1024 [-cheat 617] -out trace.json
+//	falsis watch   -trace trace.json -claim 1
+//	falsis seed    acorn
+//	falsis bench   -seed rpentomino -gens 64
 package main
 
 import (
@@ -20,8 +20,8 @@ import (
 	"strconv"
 	"strings"
 
-	"proofstep/internal/life"
-	"proofstep/internal/trace"
+	"falsis/internal/life"
+	"falsis/internal/trace"
 )
 
 // TraceFile is what a proposer publishes. Watchers only need Seed, Gens and
@@ -43,7 +43,7 @@ type netFlags struct {
 func addNet(fs *flag.FlagSet) *netFlags {
 	n := &netFlags{}
 	fs.StringVar(&n.net, "net", "testnet", "network: testnet (onyx-1) or mainnet (gnoland-1)")
-	fs.StringVar(&n.pkg, "pkg", "gno.land/r/YOURADDR/proofstep/arena", "realm path")
+	fs.StringVar(&n.pkg, "pkg", "gno.land/r/YOURADDR/falsis/arena", "realm path")
 	fs.StringVar(&n.key, "key", "KEYNAME", "gnokey key name")
 	fs.StringVar(&n.chain, "chainid", "", "override the chain id chosen by -net")
 	fs.StringVar(&n.remote, "remote", "", "override the RPC chosen by -net")
@@ -133,10 +133,10 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
-  proofstep propose -seed <pattern|hex> -gens N -uri <public URL> [-cheat G] [-window W] [-bond ugnot] -out trace.json
-  proofstep watch   -trace trace.json [-claim ID] [-offline]
-  proofstep seed    <pattern>          (rpentomino, acorn, diehard, glider, gosper, random:<n>)
-  proofstep bench   -seed <pattern> -gens N
+  falsis propose -seed <pattern|hex> -gens N -uri <public URL> [-cheat G] [-window W] [-bond ugnot] -out trace.json
+  falsis watch   -trace trace.json [-claim ID] [-offline]
+  falsis seed    <pattern>          (rpentomino, acorn, diehard, glider, gosper, random:<n>)
+  falsis bench   -seed <pattern> -gens N
 network flags (propose/watch/bench): -net testnet|mainnet (default testnet) -pkg -key -gas -fee -max-deposit
 exit codes: 0 ok / nothing to challenge, 1 error (refused, mismatch, RPC failure), 2 usage, 3 fraud found (Challenge printed)`)
 	os.Exit(2)

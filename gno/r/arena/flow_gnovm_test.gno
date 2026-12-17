@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"gno.land/p/YOURADDR/proofstep/life"
-	"gno.land/p/YOURADDR/proofstep/trace"
+	"gno.land/p/YOURADDR/falsis/life"
+	"gno.land/p/YOURADDR/falsis/trace"
 )
 
-const arenaPath = "gno.land/r/YOURADDR/proofstep/arena"
+const arenaPath = "gno.land/r/YOURADDR/falsis/arena"
 
 type gtrace struct {
 	boards []life.Board

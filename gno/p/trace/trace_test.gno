@@ -3,7 +3,7 @@ package trace
 import (
 	"testing"
 
-	"gno.land/p/YOURADDR/proofstep/life"
+	"gno.land/p/YOURADDR/falsis/life"
 )
 
 var rpentomino = life.Parse(30, 30, []string{".##", "##.", ".#."})

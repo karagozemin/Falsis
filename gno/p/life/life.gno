@@ -1,4 +1,4 @@
-// Package life is a deterministic Game of Life engine for ProofStep.
+// Package life is a deterministic Game of Life engine for Falsis.
 //
 // The board is a 64x64 torus (edges wrap around) stored as 64 rows of
 // uint64. Bit c of row r is the cell at row r, column c. One call to Step

@@ -13,7 +13,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/life" "$TMP/trace"
 for f in "$ROOT"/gno/p/life/*.gno; do cp "$f" "$TMP/life/$(basename "${f%.gno}").go"; done
 for f in "$ROOT"/gno/p/trace/*.gno; do cp "$f" "$TMP/trace/$(basename "${f%.gno}").go"; done
-perl -pi -e 's#"gno.land/p/[^"]*/proofstep/life"#"mirror/life"#' "$TMP"/trace/*.go
+perl -pi -e 's#"gno.land/p/[^"]*/falsis/life"#"mirror/life"#' "$TMP"/trace/*.go
 printf 'module mirror\n\ngo 1.21\n' > "$TMP/go.mod"
 cd "$TMP"
 go vet ./...

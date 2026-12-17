@@ -5,11 +5,11 @@
 # local test namespace and runs `gno test` there. gnowork.toml links the
 # local packages so p/trace and r/arena resolve their imports locally.
 #
-#   ./scripts/gnotest.sh            # namespace "proofsteptest"
+#   ./scripts/gnotest.sh            # namespace "falsistest"
 #   NS=g1abc... ./scripts/gnotest.sh  # test under your real address
 set -euo pipefail
 command -v gno >/dev/null || { echo "gno not found in PATH (see docs.gno.land/builders/install)"; exit 1; }
-NS="${NS:-proofsteptest}"
+NS="${NS:-falsistest}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/gnotest"
 rm -rf "$OUT"; mkdir -p "$OUT"

@@ -1,4 +1,4 @@
-// Package arena is ProofStep — Life Arena.
+// Package arena is Falsis — Life Arena.
 //
 // Compute anywhere, verify on Gno.land. A proposer runs a long Game of Life
 // simulation off-chain and posts a claim: "this seed, after G generations,
@@ -18,8 +18,8 @@ import (
 	"chain/runtime/unsafe"
 	"strconv"
 
-	"gno.land/p/YOURADDR/proofstep/life"
-	"gno.land/p/YOURADDR/proofstep/trace"
+	"gno.land/p/YOURADDR/falsis/life"
+	"gno.land/p/YOURADDR/falsis/trace"
 )
 
 const (
@@ -259,7 +259,7 @@ func Finalize(cur realm, id int) {
 }
 
 // Bench runs gens full generations on-chain and keeps only a run counter.
-// It exists so anyone can measure, with real gas numbers, what ProofStep
+// It exists so anyone can measure, with real gas numbers, what Falsis
 // avoids: compare the gas of Bench(seed, N) with the gas of one Challenge.
 func Bench(cur realm, seedHex string, gens int) int {
 	rejectCoins()

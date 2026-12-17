@@ -24,7 +24,7 @@ done
 cp "$S/arena_stub.go.txt" "$TMP/arena/zz_stub.go"
 cp "$S/arena_flow_test.go.txt" "$TMP/arena/flow_test.go"
 [ -n "${EXTRA_TEST:-}" ] && cp "$EXTRA_TEST" "$TMP/arena/extra_test.go"
-perl -pi -e 's#"gno.land/p/[^"]*/proofstep/(life|trace)"#"chain/$1"#' "$TMP"/trace/*.go "$TMP"/arena/*.go
+perl -pi -e 's#"gno.land/p/[^"]*/falsis/(life|trace)"#"chain/$1"#' "$TMP"/trace/*.go "$TMP"/arena/*.go
 printf 'module chain\n\ngo 1.21\n' > "$TMP/go.mod"
 cd "$TMP"
 go vet ./...

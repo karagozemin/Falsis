@@ -4,9 +4,9 @@
 // A trace of G generations is the list of boards B0 (the seed) .. BG.
 // Each board is hashed into a leaf that also binds its generation index:
 //
-//	leaf(i) = SHA-256(0x00 || "proofstep/life/v1" || uint64be(i) || B_i)
+//	leaf(i) = SHA-256(0x00 || "falsis/life/v1" || uint64be(i) || B_i)
 //	node    = SHA-256(0x01 || left || right)
-//	pad     = SHA-256(0x02 || "proofstep/life/v1" || "pad")
+//	pad     = SHA-256(0x02 || "falsis/life/v1" || "pad")
 //
 // The G+1 leaves are padded with `pad` up to the next power of two and
 // folded into a binary Merkle tree. The distinct prefixes (domain
@@ -22,12 +22,12 @@ package trace
 import (
 	"crypto/sha256"
 
-	"proofstep/internal/life"
+	"falsis/internal/life"
 )
 
 const (
-	// Domain separates ProofStep hashes from every other use of SHA-256.
-	Domain = "proofstep/life/v1"
+	// Domain separates Falsis hashes from every other use of SHA-256.
+	Domain = "falsis/life/v1"
 	// MaxGenerations bounds the trace length (tree depth 13).
 	MaxGenerations = 4096
 	// HashHexLen is the hex length of one hash.
