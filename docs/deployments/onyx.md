@@ -43,6 +43,20 @@ Balances checked around the payouts:
 
 Final state: 3 claims, 0 open, 2 slashed, 1 final, 0 GNOT locked, 2 GNOT slashed.
 
+## Rejected calls (FR-06, simulation against live state, nothing broadcast)
+
+Run with `gnokey maketx call … -simulate only` after the demo above. Every call was refused by the realm, so no state, counter or balance could change.
+
+| Call | Claim state | Realm answer |
+|---|---|---|
+| `Challenge(2, …)` again, valid proof | slashed | `arena: claim is slashed` |
+| `Challenge(1, …)` | final | `arena: claim is final` |
+| `Finalize(1)` again | final | `arena: claim is final` |
+| `Finalize(2)` | slashed | `arena: claim is slashed` |
+| `Finalize(99)` | does not exist | `arena: no claim #99` |
+| `Finalize(1)` with `-send 5ugnot` | final | `arena: this call takes no coins; remove -send` |
+| `Bench(seed, 2)` with `-send 5ugnot` | — | `arena: this call takes no coins; remove -send` |
+
 ## Bench (simulation only, nothing broadcast)
 
 | Call | Gas used | Result |
@@ -57,4 +71,4 @@ Running 1,024 generations on-chain does not fit in one Onyx block. The same 1,02
 - One run each, not the median of three runs.
 - The "storage fee" column is what the node reported as `STORAGE FEE`.
 - These figures are from Onyx. They are not mainnet figures.
-- The trace URIs point at `raw.githubusercontent.com/karagozemin/falsis/main/demo/…`. They resolve only once that repository is public.
+- The trace URIs point at `raw.githubusercontent.com/karagozemin/falsis/main/demo/…` (repository https://github.com/karagozemin/Falsis). All three resolve, and the `root` in each downloaded file equals the root stored in its claim (`ClaimInfo`).
