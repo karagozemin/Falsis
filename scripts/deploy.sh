@@ -18,6 +18,7 @@ GAS="${GAS:-60000000}"
 FEE="${FEE:-120000ugnot}"          # >= 1ugnot per 1000 gas
 MAXDEP="${MAXDEP:-8000000ugnot}"   # cap on the storage deposit per package
 WAIT="${WAIT:-600}"                # seconds to wait for each activation
+POLL="${POLL:-10}"                 # seconds between status queries
 SIMULATE="${SIMULATE:-0}"
 
 case "$NET" in
@@ -77,7 +78,28 @@ wait_live() {
       echo "    Re-run the same command later: live packages are skipped, inert ones are only waited for."
       exit 1
     fi
-    sleep 10; waited=$((waited + 10))
+    sleep "$POLL"; waited=$((waited + POLL))
+  done
+}
+
+# settled_status re-queries until the chain gives a definite answer (live,
+# inert or absent). An "unknown" answer (RPC error, unexpected output) is
+# never treated as "absent": publishing on a guess could put a second copy
+# on a permanent path. If no definite answer comes within WAIT seconds, stop.
+settled_status() { # path
+  local path="$1" waited=0 st
+  while :; do
+    st="$(pkg_status "$path")"
+    case "$st" in
+      live|inert|absent) echo "$st"; return 0 ;;
+    esac
+    if [ "$waited" -ge "$WAIT" ]; then
+      echo "    status of $path still unknown after ${WAIT}s; refusing to publish on a guess." >&2
+      echo "    Check the RPC ($REMOTE) and re-run." >&2
+      echo unknown; return 0
+    fi
+    echo "    status of $path unknown; asking again in ${POLL}s" >&2
+    sleep "$POLL"; waited=$((waited + POLL))
   done
 }
 
@@ -119,10 +141,15 @@ deploy() { # kind name
     fi
     return 0
   fi
-  # Resumable: never re-publish a package that is already on chain.
-  case "$(pkg_status "$path")" in
-    live)  echo "    already live"; verify_source "$path" "$BUILD/$1/$2"; return 0 ;;
-    inert) echo "    already published, waiting for approval"; wait_live "$path"; verify_source "$path" "$BUILD/$1/$2"; return 0 ;;
+  # Resumable: never re-publish a package that is already on chain, and
+  # publish only when the chain says the path is absent.
+  local st
+  st="$(settled_status "$path")"
+  case "$st" in
+    live)   echo "    already live"; verify_source "$path" "$BUILD/$1/$2"; return 0 ;;
+    inert)  echo "    already published, waiting for approval"; wait_live "$path"; verify_source "$path" "$BUILD/$1/$2"; return 0 ;;
+    absent) echo "    absent: publishing" ;;
+    *)      exit 1 ;;
   esac
   gnokey maketx addpkg \
     -pkgpath "$path" -pkgdir "$BUILD/$1/$2" \
