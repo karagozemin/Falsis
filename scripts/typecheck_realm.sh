@@ -9,10 +9,11 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 S="$ROOT/scripts/stubs"
 
-mkdir -p "$TMP/banker" "$TMP/runtime" "$TMP/life" "$TMP/trace" "$TMP/arena"
+mkdir -p "$TMP/banker" "$TMP/runtime/unsafe" "$TMP/life" "$TMP/trace" "$TMP/arena"
 cp "$S/chain.go" "$TMP/"
 cp "$S/banker/banker.go" "$TMP/banker/"
 cp "$S/runtime/runtime.go" "$TMP/runtime/"
+cp "$S/runtime/unsafe/unsafe.go" "$TMP/runtime/unsafe/"
 for p in life trace arena; do
   dir="$ROOT/gno/p/$p"; [ -d "$dir" ] || dir="$ROOT/gno/r/$p"
   for f in "$dir"/*.gno; do
