@@ -1,0 +1,15 @@
+call	claim	gas_used	storage_fee	total_cost	height	tx
+OpenClaim(honest)	4	40378406	1130500ugnot	1230500ugnot	1934558	sCXnuaWvZ8b487snopdyzyCmIYM9oZUa+L5+YdNAQIs=
+OpenClaim(honest)	5	40620050	1131400ugnot	1231400ugnot	1934559	wJ7ue5u8h18HDr5+pXSdspIj4dYbVddWSfFqeOEn3y8=
+OpenClaim(lie,full)	6	40735055	1131200ugnot	1231200ugnot	1934560	xXzMEsT+P0JUB0K9mQGg09jHosFBMm/O680LlEF9vBw=
+Challenge(full)	6	45748482	42700ugnot	142700ugnot	1934561	4ypJNBezGep5L5S4bvlU+pdlz47vzC9SddGiWSSK8EI=
+OpenClaim(lie,full)	7	40920288	1130600ugnot	1230600ugnot	1934562	nxNwUha+Dvd8Qn642rK/VmaY1OlDnUacsw5A/6eLVkg=
+Challenge(full)	7	45869615	42900ugnot	142900ugnot	1934563	iUpfAe3bltvvPGmY7j5Pcs8A2LU3hAajMaGHYdP5i9o=
+OpenClaim(lie,hash-only)	8	41186579	1133500ugnot	1233500ugnot	1934564	a/OaQWopdCmiTrakk7rO/rbEHRoqh+8INxwCNlOil0I=
+Challenge(hash-only)	8	34188699	7900ugnot	107900ugnot	1934565	MD/7+2NaarYOnEEJrkZUmbqbtTGmr3NhegMWZwshbgY=
+OpenClaim(lie,hash-only)	9	41350645	1133400ugnot	1233400ugnot	1934566	Vy5XrzPz+O4iJ55u1z8zptuoW1LEvNnUshXinIj/rBg=
+Challenge(hash-only)	9	34130888	7900ugnot	107900ugnot	1934567	gBrTddfERfxSstP01lu/U9OHmwXQ4XVRQxmSnmsw+Z8=
+Bench(64,sim)	-	201690631	500ugnot	-	-	simulation
+Bench(64,sim)	-	201690631	500ugnot	-	-	simulation
+Finalize	4	5198379	500ugnot	100500ugnot	1934592	nHrNq1WRqO+xf+S4gRXpzOZTDZgjNWwD/n72SaobNIA=
+Finalize	5	5198146	500ugnot	100500ugnot	1934593	Zet4PiRIjp3yodQwad4QYRINs9za5y0e9x7Ek0FKrkc=

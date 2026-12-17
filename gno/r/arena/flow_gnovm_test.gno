@@ -124,3 +124,40 @@ func itoaT(v int) string {
 	}
 	return s
 }
+
+// A lie that changes many cells: the claim page keeps at most MaxDiffStored
+// of them and says the drawing is partial.
+func TestGnoVMLargeDiffIsTruncated(cur realm, t *testing.T) {
+	mallory := chain.PackageAddress("test/mallory2")
+	bob := chain.PackageAddress("test/bob2")
+	gens, cheat := 16, 9
+	var x gtrace
+	b := gseed
+	for i := 0; i <= gens; i++ {
+		if i > 0 {
+			b = life.Step(b)
+		}
+		if i == cheat {
+			for c := 0; c < life.Size; c++ { // flip two whole rows: 128 cells
+				b = b.Set(5, c, !b.Get(5, c))
+				b = b.Set(50, c, !b.Get(50, c))
+			}
+		}
+		x.boards = append(x.boards, b)
+		x.leaves = append(x.leaves, trace.LeafHash(i, b))
+	}
+	x.root = trace.Root(x.leaves)
+
+	id := gopen(cur, x, gens, mallory, 1000000, 50)
+	testing.SetOriginSend(nil)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Challenge(cross(cur), id, cheat, x.boards[cheat-1].Hex(), x.path(cheat-1), x.boards[cheat].Hex(), x.path(cheat))
+
+	c := claims[id-1]
+	if c.DiffCount <= MaxDiffStored || len(c.DiffCells) != MaxDiffStored {
+		t.Fatalf("want more than %d differing cells with %d stored, got %d / %d", MaxDiffStored, MaxDiffStored, c.DiffCount, len(c.DiffCells))
+	}
+	if !strings.Contains(Render("claim/"+itoaT(id)), "(first 64 shown)") {
+		t.Fatal("claim page must say the diff is partial")
+	}
+}

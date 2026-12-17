@@ -1,6 +1,5 @@
-# gno test (GnoVM) — 2026-12-17T21:18Z
-# gno commit: b7190c08ceaa1c055993174bc11a5de78495bf35 (Thu Dec 17 15:43:07 2026 +0100)
-# go: go version go1.25.9 darwin/arm64
+# gno test (GnoVM) — 2026-12-17T23:02Z
+# gno master b7190c08ceaa1c055993174bc11a5de78495bf35 (Thu Dec 17 15:43:07 2026 +0100); matches the Onyx/mainnet stdlib (see docs/deployments/onyx.md)
 
 gno test under namespace falsistest
 === RUN   TestRenderHomeEmpty
@@ -19,35 +18,38 @@ gno test under namespace falsistest
 --- PASS: TestStatusNames (0.00s)
 --- GAS:  359488
 === RUN   TestGnoVMCheaterIsSlashed
---- PASS: TestGnoVMCheaterIsSlashed (0.11s)
+--- PASS: TestGnoVMCheaterIsSlashed (0.10s)
 --- GAS:  400628684
 === RUN   TestGnoVMHonestClaimFinalizes
---- PASS: TestGnoVMHonestClaimFinalizes (0.08s)
+--- PASS: TestGnoVMHonestClaimFinalizes (0.09s)
 --- GAS:  319295794
-ok      ./r/arena 	0.80s
+=== RUN   TestGnoVMLargeDiffIsTruncated
+--- PASS: TestGnoVMLargeDiffIsTruncated (0.04s)
+--- GAS:  227389088
+ok      ./r/arena 	0.91s
 === RUN   TestDepth
 --- PASS: TestDepth (0.00s)
 --- GAS:  438813
 === RUN   TestEveryLeafVerifies
---- PASS: TestEveryLeafVerifies (0.21s)
+--- PASS: TestEveryLeafVerifies (0.19s)
 --- GAS:  780898579
 === RUN   TestLeafBindsGeneration
 --- PASS: TestLeafBindsGeneration (0.02s)
 --- GAS:  90335296
 === RUN   TestPaddingIsNotAGeneration
---- PASS: TestPaddingIsNotAGeneration (0.00s)
+--- PASS: TestPaddingIsNotAGeneration (0.03s)
 --- GAS:  23391808
 === RUN   TestWrongPathLengthRejected
 --- PASS: TestWrongPathLengthRejected (0.01s)
 --- GAS:  44943871
 === RUN   TestEndpoints
---- PASS: TestEndpoints (0.08s)
+--- PASS: TestEndpoints (0.06s)
 --- GAS:  291932445
 === RUN   TestHonestTraceCannotBeSlashed
---- PASS: TestHonestTraceCannotBeSlashed (0.13s)
+--- PASS: TestHonestTraceCannotBeSlashed (0.12s)
 --- GAS:  524731399
 === RUN   TestCheatIsCaughtAtTheExactGeneration
---- PASS: TestCheatIsCaughtAtTheExactGeneration (1.16s)
+--- PASS: TestCheatIsCaughtAtTheExactGeneration (1.22s)
 --- GAS:  4913921583
 === RUN   TestGarbageLeafIsProvableFraud
 --- PASS: TestGarbageLeafIsProvableFraud (0.01s)
@@ -61,9 +63,9 @@ ok      ./r/arena 	0.80s
 === RUN   TestMaxGenerations
 --- PASS: TestMaxGenerations (0.00s)
 --- GAS:  357341
-ok      ./p/trace 	2.32s
+ok      ./p/trace 	2.45s
 === RUN   TestStepMatchesNaiveReference
---- PASS: TestStepMatchesNaiveReference (42.67s)
+--- PASS: TestStepMatchesNaiveReference (42.63s)
 --- GAS:  154984546812
 === RUN   TestBlockIsStill
 --- PASS: TestBlockIsStill (0.00s)
@@ -101,4 +103,4 @@ ok      ./p/trace 	2.32s
 === RUN   TestDiffSVGMarksDisagreement
 --- PASS: TestDiffSVGMarksDisagreement (0.00s)
 --- GAS:  7965947
-ok      ./p/life 	43.60s
+ok      ./p/life 	43.64s

@@ -57,6 +57,22 @@ Run with `gnokey maketx call … -simulate only` after the demo above. Every cal
 | `Finalize(1)` with `-send 5ugnot` | final | `arena: this call takes no coins; remove -send` |
 | `Bench(seed, 2)` with `-send 5ugnot` | — | `arena: this call takes no coins; remove -send` |
 
+## Repeated measurements (FR-13): three runs, median and range
+
+Runs 2 and 3 were made by `scripts/bench_onyx.sh` (raw rows with tx hashes: [`onyx-bench.tsv`](onyx-bench.tsv)), with `-max-deposit` caps on every transaction (2 GNOT for `OpenClaim`, 0.2 GNOT for `Challenge`, 0.1 GNOT for `Finalize`): all stayed under their cap (FR-12). Seeds differ between runs (R-pentomino, Acorn, Diehard, Gosper, `random:7`–`random:10`), and every lie is at generation 617.
+
+| Call | Claims | Gas used, median | Gas range | Storage fee, median |
+|---|---|---|---|---|
+| `OpenClaim`, honest, 1,024 gens | #1, #4, #5 | 40,378,406 | 39,973,896 – 40,620,050 | 1,131,400 ugnot |
+| `OpenClaim`, lie, full boards | #2, #6, #7 | 40,735,055 | 39,902,445 – 40,920,288 | 1,130,600 ugnot |
+| `OpenClaim`, lie, hash only | #3, #8, #9 | 41,186,579 | 40,220,944 – 41,350,645 | 1,133,450 ugnot |
+| `Challenge`, full board | #2, #6, #7 | 45,753,132 | 45,748,482 – 45,869,615 | 42,900 ugnot |
+| `Challenge`, leaf hash only | #3, #8, #9 | 34,130,888 | 34,036,985 – 34,188,699 | 7,900 ugnot |
+| `Finalize` | #1, #4, #5 | 5,198,146 | 5,161,649 – 5,198,379 | 500 ugnot |
+| `Bench(rpentomino, 64)` (simulated) | — | 201,690,631 | 201,690,610 – 201,690,631 | 500 ugnot |
+
+After all runs: 9 claims, 6 slashed, 3 final, 0 GNOT locked.
+
 ## Bench (simulation only, nothing broadcast)
 
 | Call | Gas used | Result |
@@ -68,7 +84,6 @@ Running 1,024 generations on-chain does not fit in one Onyx block. The same 1,02
 
 ## Limits of these numbers
 
-- One run each, not the median of three runs.
 - The "storage fee" column is what the node reported as `STORAGE FEE`.
 - These figures are from Onyx. They are not mainnet figures.
 - The trace URIs point at `raw.githubusercontent.com/karagozemin/falsis/main/demo/…` (repository https://github.com/karagozemin/Falsis). All three resolve, and the `root` in each downloaded file equals the root stored in its claim (`ClaimInfo`).

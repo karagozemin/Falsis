@@ -70,16 +70,16 @@ The watcher needs only the proposer's **leaf hashes** (32 bytes per generation),
 
 ## Gas, storage and incentives
 
-Measured on Onyx (`onyx-1`, 1 ugnot per 1,000 gas). One run each; details and tx hashes are in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
+Measured on Onyx (`onyx-1`, 1 ugnot per 1,000 gas): median of three runs, different seeds each time. Every tx hash is in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
 
-| Call | Gas used | Storage fee (paid by the signer) |
+| Call | Gas used (median) | Storage fee (paid by the signer) |
 |---|---|---|
-| `Bench(rpentomino, 64)`, 64 full generations on-chain (simulated) | 201,690,610 | 500 ugnot |
+| `Bench(rpentomino, 64)`, 64 full generations on-chain (simulated) | 201,690,631 | 500 ugnot |
 | `Bench(rpentomino, 1024)`, 1,024 generations (simulated) | **does not fit**: out of gas at the 3,000,000,000 block gas limit | — |
-| `OpenClaim`, 1,024 gens, two endpoint proofs | 39.9M – 40.2M | 1,129,800 – 1,162,500 ugnot |
-| `Challenge`, gen 617, full board + 2 Merkle paths (depth 11) | 45,753,132 | 43,700 ugnot |
-| `Challenge`, gen 617, leaf hash only | 34,036,985 | 7,900 ugnot |
-| `Finalize` | 5,161,649 | 1,000 ugnot |
+| `OpenClaim`, 1,024 gens, two endpoint proofs | 40.4M – 41.2M | ≈ 1,131,000 ugnot |
+| `Challenge`, gen 617, full board + 2 Merkle paths (depth 11) | 45,753,132 | 42,900 ugnot |
+| `Challenge`, gen 617, leaf hash only | 34,130,888 | 7,900 ugnot |
+| `Finalize` | 5,198,146 | 500 ugnot |
 
 1,024 generations cannot run on-chain in one Onyx transaction. One generation plus two Merkle paths can, for about 46M gas. We claim no number we have not measured.
 
