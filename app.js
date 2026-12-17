@@ -326,12 +326,13 @@
   }
 
   // ---------- tabs, hash, copy ----------
-  const TABS = ["arena", "create", "watch", "how"];
+  const TABS = ["arena", "create", "watch"];
   function selectTab(name) {
     TABS.forEach((t) => { $("tab-" + t).setAttribute("aria-selected", t === name); $(t).hidden = t !== name; });
     state.tab = name; saveHash();
   }
   function saveHash() {
+    if (state.booting) return; // keep plain #section anchors intact on load
     const p = new URLSearchParams(); p.set("net", state.net); if (state.tab && state.tab !== "arena") p.set("tab", state.tab);
     if (state.claimView && (!state.tab || state.tab === "arena")) p.set("claim", state.claimView);
     history.replaceState(null, "", "#" + p.toString());
@@ -351,12 +352,17 @@
     $("w-run").onclick = runWatch;
     $("w-claim").oninput = () => { $("w-url").value = ""; };
     initCreate();
+    state.booting = true;
     const p = new URLSearchParams(location.hash.slice(1));
+    const deep = ["net", "tab", "claim", "watch", "demo"].some((k) => p.has(k));
     selectTab(TABS.includes(p.get("tab")) ? p.get("tab") : "arena");
     if (p.get("claim")) state.claimView = +p.get("claim");
     let net = p.get("net");
-    if (!NETS[net]) { state.pkgStatus.mainnet = await pkgStatus("mainnet"); net = state.pkgStatus.mainnet === "live" ? "mainnet" : "testnet"; }
+    if (!NETS[net]) net = "testnet"; // Onyx by default; mainnet is one click away
+    if (deep) $("console").scrollIntoView();
     await setNet(net, true);
+    state.booting = false;
+    if (deep) saveHash();
     if (p.get("watch")) { $("w-claim").value = +p.get("watch"); selectTab("watch"); runWatch(); }
     if (p.get("demo") && state.tab === "create") $("demo-lie").click();
   }
