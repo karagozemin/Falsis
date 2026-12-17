@@ -5,8 +5,10 @@
 
 Falsis is an optimistic verifiable-computation protocol for Gno.land, shown through Conway's Game of Life. A proposer runs a long simulation off-chain and posts the result with the Merkle root of every generation and a GNOT bond. Anyone can recompute it. If even one generation is wrong, a **one-step fraud proof** makes the realm recompute **just that generation**, and the bond goes to whoever caught the lie. The chain never runs the whole simulation.
 
-> Mainnet: `gno.land/r/<ADDR>/falsis/arena` · Testnet: `onyx.testnets.gno.land/r/<ADDR>/falsis/arena`
-> *(fill in after deploy)*
+> **Testnet (Onyx, live):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+> Mainnet: not deployed yet.
+>
+> Live demo on Onyx: an honest claim finalized, two lying claims (full board and hash only) slashed at generation 617, bonds paid to the challenger. Every transaction hash, gas figure and balance check is in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
 
 ## Why
 
@@ -67,18 +69,20 @@ The watcher needs only the proposer's **leaf hashes** (32 bytes per generation),
 
 ## Gas, storage and incentives
 
-Measure it yourself on testnet with `Bench` (runs N full generations on-chain) against one `Challenge`:
+Measured on Onyx (`onyx-1`, 1 ugnot per 1,000 gas). One run each; details and tx hashes are in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
 
-| Call | Gas used | Storage deposit (paid by the caller) |
+| Call | Gas used | Storage fee (paid by the signer) |
 |---|---|---|
-| `Bench(seed, 64)`, 64 full generations on-chain | _fill in after testnet_ | ~0 |
-| `Bench(seed, 1024)`, 1,024 generations | _fill in (expected: exceeds the limit)_ | ~0 |
-| `Challenge(...)`, one generation + 2 Merkle paths (depth 11) | _fill in after testnet_ | _fill in_ |
-| `OpenClaim(...)` | _fill in after testnet_ | _fill in_ |
+| `Bench(rpentomino, 64)`, 64 full generations on-chain (simulated) | 201,690,610 | 500 ugnot |
+| `Bench(rpentomino, 1024)`, 1,024 generations (simulated) | **does not fit**: out of gas at the 3,000,000,000 block gas limit | — |
+| `OpenClaim`, 1,024 gens, two endpoint proofs | 39.9M – 40.2M | 1,129,800 – 1,162,500 ugnot |
+| `Challenge`, gen 617, full board + 2 Merkle paths (depth 11) | 45,753,132 | 43,700 ugnot |
+| `Challenge`, gen 617, leaf hash only | 34,036,985 | 7,900 ugnot |
+| `Finalize` | 5,161,649 | 1,000 ugnot |
 
-We claim no number we have not measured.
+1,024 generations cannot run on-chain in one Onyx transaction. One generation plus two Merkle paths can, for about 46M gas. We claim no number we have not measured.
 
-**Challenger incentive.** Gno.land charges a storage deposit for every byte a transaction adds to realm state, paid by the signer. A challenge stores the computed board (512 bytes), the claimed leaf and **at most 64 disagreeing cells** (`MaxDiffStored`), never the proposer's second 512-byte board, so its deposit is small and bounded. `MinBond` is **1 GNOT**, chosen so that catching a lie *should* pay more than the challenger's gas + deposit. **This is not yet proven:** the challenger's net = bond − gas fee − storage deposit, and it must be checked against the measured rows above before it is relied on.
+**Challenger incentive.** Gno.land charges a storage deposit for every byte a transaction adds to realm state, paid by the signer. A challenge stores the computed board (512 bytes), the claimed leaf and **at most 64 disagreeing cells** (`MaxDiffStored`), never the proposer's second 512-byte board, so its deposit is small and bounded. `MinBond` is **1 GNOT**, chosen so that catching a lie *should* pay more than the challenger's gas + deposit. On Onyx the challenger's net was **+856,300 ugnot** (1,000,000 bond − 100,000 gas fee − 43,700 storage fee; balances checked before and after). That is one run on a testnet with today's gas price, not a guarantee. Opening a claim costs the proposer about 1.2 GNOT in gas and storage on top of the locked bond, mostly for storing the claim.
 
 ## Try it (about 90 seconds)
 
@@ -117,8 +121,11 @@ Exit codes: `0` ok / nothing to challenge, `1` error (refused, mismatch, RPC fai
 
 # Go toolchain (no gno needed)
 ./scripts/gotest.sh            # p/life + p/trace (25 tests)
-./scripts/typecheck_realm.sh   # p/* + r/arena against chain stubs (36 tests, incl. every failure path)
+./scripts/typecheck_realm.sh   # p/* + r/arena against chain stubs (37 tests, incl. every failure path)
+./scripts/test_deploy.sh       # deploy.sh against a fake gnokey (live/absent/unknown/inert/sim failure)
 ```
+
+The chains run recent gno master, not the `v1.0.0` tag (whose stdlib lacks `chain/runtime/unsafe`). Build `gno` from master and set `GNOROOT` to that checkout. Latest results: [`docs/test-results/gnovm.txt`](docs/test-results/gnovm.txt).
 
 `r/arena/flow_gnovm_test.gno` runs the open → challenge → slash and open → wait → finalize flows on the GnoVM with real crossing calls, a real banker and real block heights (`testing.SetRealm`, `SetOriginSend`, `IssueCoins`, `SkipHeights`).
 
@@ -137,7 +144,7 @@ ADDR=g1... KEY=mykey NET=testnet ./scripts/deploy.sh
 ADDR=g1... KEY=mykey NET=mainnet ./scripts/deploy.sh              # permanent paths, asks for confirmation
 ```
 
-Works on Linux and macOS. Packages are published in dependency order. After each one, the script polls `vm/qpkgmeta_json` and continues **only when the status is `live`**. `inert`, `absent`, a failed query or an unrecognised answer all count as "not yet", and the script stops with an error after `WAIT` seconds. It is **resumable**: re-running skips packages that are already live and only waits for ones that are inert. Before a live package counts as ours, every `.gno` file on chain (`vm/qfile`) is compared with the local build. A mismatch stops the script, because mainnet paths are permanent and a different version needs a new path (`SKIP_SOURCE_CHECK=1` overrides this on purpose). `SIMULATE=1` exits non-zero if any simulation failed.
+Works on Linux and macOS. Packages are published in dependency order. After each one, the script polls `vm/qpkgmeta_json` and continues **only when the status is `live`**. `inert`, `absent`, a failed query or an unrecognised answer all count as "not yet", and the script stops with an error after `WAIT` seconds. It is **resumable**: re-running skips packages that are already live and only waits for ones that are inert. Before a live package counts as ours, every `.gno` file on chain (`vm/qfile`) is compared with the local build. A mismatch stops the script, because mainnet paths are permanent and a different version needs a new path (`SKIP_SOURCE_CHECK=1` overrides this on purpose). `SIMULATE=1` exits non-zero if any simulation failed. An `unknown` status (RPC error, unexpected answer) is queried again for up to `WAIT` seconds and **never** leads to publishing; only `absent` does. `KEY_PASSWORD_FILE=<file>` feeds the key password to `gnokey` on stdin instead of prompting.
 
 ## Roadmap
 

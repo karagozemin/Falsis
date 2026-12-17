@@ -1,0 +1,56 @@
+==> gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life
+    absent: publishing
+
+OK!
+GAS WANTED: 60000000
+GAS USED:   16664241
+HEIGHT:     1933145
+EVENTS:     []
+INFO:       
+TX HASH:    ic+kvS04oFPhpnojrUawkm41HPvVq+Jry/84wH/QxxQ=
+PKGPATH:    gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life
+    waiting for gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life to be live (max 600s)...
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    live: https://onyx.testnets.gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life
+    source matches the local build (3 files)
+==> gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace
+    absent: publishing
+
+OK!
+GAS WANTED: 60000000
+GAS USED:   11395833
+HEIGHT:     1933158
+EVENTS:     []
+INFO:       
+TX HASH:    Zk0A2IW4Re11Tn7aQJE09oHxonPY258/nXh1Labwc3M=
+PKGPATH:    gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace
+    waiting for gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace to be live (max 600s)...
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    live: https://onyx.testnets.gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace
+    source matches the local build (1 files)
+==> gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+    absent: publishing
+
+OK!
+GAS WANTED: 60000000
+GAS USED:   26805908
+HEIGHT:     1933170
+EVENTS:     []
+INFO:       
+TX HASH:    FUbXg/tgUyJFp2A2fqHI3Bvs+QhKjBU7OV2nRDVtZYM=
+PKGPATH:    gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+    waiting for gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena to be live (max 600s)...
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    live: https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+    source matches the local build (2 files)
+
+Arena: https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena

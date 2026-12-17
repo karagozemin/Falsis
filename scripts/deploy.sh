@@ -20,6 +20,7 @@ MAXDEP="${MAXDEP:-8000000ugnot}"   # cap on the storage deposit per package
 WAIT="${WAIT:-600}"                # seconds to wait for each activation
 POLL="${POLL:-10}"                 # seconds between status queries
 SIMULATE="${SIMULATE:-0}"
+KEY_PASSWORD_FILE="${KEY_PASSWORD_FILE:-}"  # optional: read the key password from this file
 
 case "$NET" in
   testnet) CHAIN=onyx-1;    REMOTE=https://rpc.onyx.testnets.gno.land:443; WEB=https://onyx.testnets.gno.land ;;
@@ -45,6 +46,16 @@ if [ "$NET" = mainnet ] && [ "$SIMULATE" != 1 ]; then
   echo "  gno.land/r/$ADDR/falsis/arena"
   printf "Type 'yes' to continue: "; read -r ok; [ "$ok" = yes ] || exit 1
 fi
+
+# gk_tx runs "gnokey maketx ...". With KEY_PASSWORD_FILE it feeds the key
+# password on stdin; otherwise gnokey asks for it interactively.
+gk_tx() {
+  if [ -n "$KEY_PASSWORD_FILE" ]; then
+    { cat "$KEY_PASSWORD_FILE"; echo; } | gnokey maketx "$1" -insecure-password-stdin "${@:2}"
+  else
+    gnokey maketx "$@"
+  fi
+}
 
 # pkg_status prints one of: live, inert, absent, unknown.
 # Only "live" counts as deployed and active. Any other answer, including a
@@ -130,7 +141,7 @@ deploy() { # kind name
   local path="gno.land/$1/$ADDR/falsis/$2"
   echo "==> $path"
   if [ "$SIMULATE" = 1 ]; then
-    if gnokey maketx addpkg \
+    if gk_tx addpkg \
       -pkgpath "$path" -pkgdir "$BUILD/$1/$2" \
       -gas-fee "$FEE" -gas-wanted "$GAS" -max-deposit "$MAXDEP" \
       -simulate only -broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY"; then
@@ -151,7 +162,7 @@ deploy() { # kind name
     absent) echo "    absent: publishing" ;;
     *)      exit 1 ;;
   esac
-  gnokey maketx addpkg \
+  gk_tx addpkg \
     -pkgpath "$path" -pkgdir "$BUILD/$1/$2" \
     -gas-fee "$FEE" -gas-wanted "$GAS" -max-deposit "$MAXDEP" \
     -broadcast -chainid "$CHAIN" -remote "$REMOTE" "$KEY"

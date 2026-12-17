@@ -1,0 +1,60 @@
+# Onyx testnet deployment and live demo
+
+Network `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`, recorded 2026-12-17 (UTC).
+Gas price at the time: 1 ugnot per 1,000 gas (from the node's simulation answer).
+
+Deployer `falsis`: `g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz`
+Challenger `bob`: `g1eq02erdfs0d2vfu44wy9zntk3h5ask4r7twzuf`
+Both are demo wallets funded from the Onyx faucet. Every claim below was opened by the team's own wallet; the lying claims are deliberate demo data.
+
+Arena: https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+
+## Toolchain
+
+The nodes report version `v1.0.0-rc.0`, but their `chain/banker`, `chain/runtime` and `chain/runtime/unsafe` sources (read back with `vm/qfile`) are identical to gno master from 2026-08-12 (`33763e82`) onward. Tests were run with gno master `b7190c08` (2026-12-17); see `docs/test-results/gnovm.txt`. The gno `v1.0.0` tag does **not** match the chain: it has no `chain/runtime/unsafe`, and its `gnokey` cannot decode the chain's `bank.TransferEvent`.
+
+## Packages
+
+Published by `ADDR=g194dl… KEY=falsis NET=testnet ./scripts/deploy.sh` (full log: `onyx-deploy.log`). Each package went inert → live, and its on-chain `.gno` files were compared with the local build.
+
+| Package | Block | Gas used | Tx hash |
+|---|---|---|---|
+| `p/g194dl…cvpz/falsis/life` | 1933145 | 16,664,241 | `ic+kvS04oFPhpnojrUawkm41HPvVq+Jry/84wH/QxxQ=` |
+| `p/g194dl…cvpz/falsis/trace` | 1933158 | 11,395,833 | `Zk0A2IW4Re11Tn7aQJE09oHxonPY258/nXh1Labwc3M=` |
+| `r/g194dl…cvpz/falsis/arena` | 1933170 | 26,805,908 | `FUbXg/tgUyJFp2A2fqHI3Bvs+QhKjBU7OV2nRDVtZYM=` |
+
+## Demo transactions
+
+| # | Step | Signer | Block | Gas used | Storage fee | Total tx cost | Tx hash |
+|---|---|---|---|---|---|---|---|
+| 1 | `OpenClaim` honest, R-pentomino, 1,024 gens, window 30 | falsis | 1933192 | 39,973,896 | 1,162,500 ugnot (11,625 B) | 1,262,500 ugnot | `9ye5wRdvqpPY9npOt2uXJE003UT8N8hccTnIXvPbA3o=` |
+| 2 | `OpenClaim` lie at gen 617, full boards, window 300 | falsis | 1933195 | 39,902,445 | 1,129,800 ugnot | 1,229,800 ugnot | `r1fB600uDTKaGKRQAoVW4HWOwKutPy3TzlfnlODlZdU=` |
+| 2 | `falsis watch` (live `ClaimInfo` check) → fraud at 617, exit code 3 | bob | — | — | — | — | — |
+| 2 | `Challenge` gen 617, full board | bob | 1933201 | 45,753,132 | 43,700 ugnot (437 B) | 143,700 ugnot | `cPm8x//wOGYKmiP2lJMOk+sebaJwJT0lWlfaJV3d/00=` |
+| 1 | `Finalize` at block 1933212 (deadline 1933222) | bob | — | — | — | rejected in simulation: `challenge window open until block 1933222` | — |
+| 1 | `Finalize` after the deadline, by a third party | bob | 1933226 | 5,161,649 | 1,000 ugnot (10 B) | 101,000 ugnot | `wBtcYJv1FadUCoJmPE5vu1widtdxc72abw8nDWjgBSo=` |
+| 3 | `OpenClaim` lie at gen 617, hash-only trace (`-no-boards`), Acorn | falsis | — | 40,220,944 | — | — | `ZbIOtJ5/IqYjCeH+gnZANtV4l0CPrkjZTFeyLeJMkOE=` |
+| 3 | `Challenge` gen 617, leaf hash only | bob | 1933232 | 34,036,985 | 7,900 ugnot | — | `Vt5TPbIAM22ceYHtc5nKUu3kz+8ZoB9Q6L+ZKOZuuvY=` |
+
+Balances checked around the payouts:
+
+- Bob before the challenge on claim 2: 10,000,000 ugnot. After: 10,856,300 ugnot = + 1,000,000 bond − 100,000 gas fee − 43,700 storage fee.
+- Proposer before `Finalize(1)`: 75,655,500 ugnot. After: 76,655,500 ugnot = + 1,000,000 bond (bob paid the gas).
+
+Final state: 3 claims, 0 open, 2 slashed, 1 final, 0 GNOT locked, 2 GNOT slashed.
+
+## Bench (simulation only, nothing broadcast)
+
+| Call | Gas used | Result |
+|---|---|---|
+| `Bench(rpentomino, 64)` | 201,690,610 | returned 69, same as the CLI's local value; storage 5 B |
+| `Bench(rpentomino, 1024)` | > 3,000,000,000 | **out of gas at the block gas limit** (`MaxGas` 3,000,000,000 in Onyx consensus params) |
+
+Running 1,024 generations on-chain does not fit in one Onyx block. The same 1,024-generation claim was refuted by one `Challenge` of 45.8M gas (full board) or 34.0M gas (hash only).
+
+## Limits of these numbers
+
+- One run each, not the median of three runs.
+- The "storage fee" column is what the node reported as `STORAGE FEE`.
+- These figures are from Onyx. They are not mainnet figures.
+- The trace URIs point at `raw.githubusercontent.com/karagozemin/falsis/main/demo/…`. They resolve only once that repository is public.
