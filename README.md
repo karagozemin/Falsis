@@ -7,7 +7,7 @@ Falsis is an optimistic verifiable-computation protocol for Gno.land, shown thro
 
 > **Testnet (Onyx, live):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
 > **Mainnet:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` (https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena). All three packages are published and **awaiting package approval** (mainnet's `inert` code policy): until an approver enables them the page does not render. Details: [`docs/deployments/mainnet.md`](docs/deployments/mainnet.md).
-> Source: https://github.com/karagozemin/Falsis
+> **Web app:** https://karagozemin.github.io/Falsis/ (live arena, create a claim, watch & challenge in the browser) · Source: https://github.com/karagozemin/Falsis
 >
 > Live demo on Onyx: an honest claim finalized, two lying claims (full board and hash only) slashed at generation 617, bonds paid to the challenger. Every transaction hash, gas figure and balance check is in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
 
@@ -113,6 +113,17 @@ The CLI never signs anything. It prints `gnokey` commands for you to review. `-n
 
 Exit codes: `0` ok / nothing to challenge, `1` error (refused, mismatch, RPC failure), `2` usage, `3` fraud found (Challenge command printed).
 
+## Web app
+
+[`app/`](app/) is a static page, published at https://karagozemin.github.io/Falsis/. It reads the realm over JSON-RPC on mainnet or Onyx and has four tabs:
+
+- **Arena:** live counters and claims; claim pages show the boards the realm renders.
+- **Create claim:** draw or pick a seed, compute the trace in the browser, download the trace file and copy the `OpenClaim` command.
+- **Watch & challenge:** load a claim's published trace, check it against `ClaimInfo` (fail-closed), recompute it, mark the first wrong generation and its cells, and copy the `Challenge` command.
+- **How it works:** the protocol and its security assumptions.
+
+It never asks for keys and never signs anything. Its engine (`app/falsis-core.js`) is checked against the Go CLI by `scripts/test_app_core.sh`: same trace file, same `OpenClaim` arguments, same `Challenge` arguments. Deep links: `#net=testnet&claim=2`, `#net=testnet&tab=watch&watch=2`, `#tab=create&demo=1`.
+
 ## Tests
 
 ```bash
@@ -124,6 +135,7 @@ Exit codes: `0` ok / nothing to challenge, `1` error (refused, mismatch, RPC fai
 ./scripts/gotest.sh            # p/life + p/trace (25 tests)
 ./scripts/typecheck_realm.sh   # p/* + r/arena against chain stubs (37 tests, incl. every failure path)
 ./scripts/test_deploy.sh       # deploy.sh against a fake gnokey (live/absent/unknown/inert/sim failure)
+./scripts/test_app_core.sh     # web app engine == Go CLI (trace file, OpenClaim and Challenge arguments)
 ```
 
 The chains run recent gno master, not the `v1.0.0` tag (whose stdlib lacks `chain/runtime/unsafe`). Build `gno` from master and set `GNOROOT` to that checkout. Latest results: [`docs/test-results/gnovm.txt`](docs/test-results/gnovm.txt).
