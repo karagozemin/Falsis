@@ -1,0 +1,268 @@
+package arena
+
+// Go-only end-to-end test of the realm logic against stubbed chain
+// packages. It runs the real arena.gno code paths: open, challenge, finalize,
+// payouts, deadlines and the one-payout rule.
+
+import (
+	"chain"
+	"chain/banker"
+	"chain/life"
+	"chain/runtime"
+	"chain/runtime/unsafe"
+	"chain/trace"
+	"strings"
+	"testing"
+)
+
+type fakeRealm struct {
+	addr chain.Address
+	prev *fakeRealm
+	user bool
+}
+
+func (r *fakeRealm) Address() chain.Address { return r.addr }
+func (r *fakeRealm) PkgPath() string {
+	if r.user {
+		return ""
+	}
+	return "gno.land/r/x/arena"
+}
+func (r *fakeRealm) Previous() chain.Realm { return r.prev }
+func (r *fakeRealm) IsUserCall() bool      { return r.user }
+
+func as(user string) chain.Realm {
+	return &fakeRealm{addr: "g1arena", prev: &fakeRealm{addr: chain.Address(user), user: true}}
+}
+
+func reset() {
+	claims = nil
+	totalLocked, slashedSum = 0, 0
+	openCount, slashedCount, finalCount = 0, 0, 0
+	banker.Sent = nil
+	runtime.Height = 100
+	unsafe.Send = nil
+}
+
+func mustPanic(t *testing.T, want string, f func()) {
+	t.Helper()
+	defer func() {
+		r := recover()
+		if r == nil {
+			t.Fatalf("expected panic containing %q", want)
+		}
+		if s, ok := r.(string); !ok || !strings.Contains(s, want) {
+			t.Fatalf("panic %v, want %q", r, want)
+		}
+	}()
+	f()
+}
+
+type tr struct {
+	boards []life.Board
+	leaves []trace.Hash
+	root   trace.Hash
+}
+
+func buildTrace(seed life.Board, gens, cheat int) tr {
+	var t tr
+	b := seed
+	for i := 0; i <= gens; i++ {
+		if i > 0 {
+			b = life.Step(b)
+		}
+		if i == cheat {
+			b = b.Set(32, 32, !b.Get(32, 32))
+		}
+		t.boards = append(t.boards, b)
+		t.leaves = append(t.leaves, trace.LeafHash(i, b))
+	}
+	t.root = trace.Root(t.leaves)
+	return t
+}
+
+func (t tr) path(i int) string { return trace.EncodePath(trace.Proof(t.leaves, i)) }
+
+var seed = life.Parse(28, 28, []string{".##", "##.", ".#."}) // R-pentomino
+
+func open(t *testing.T, x tr, gens int, who string, bond int64, window int64) int {
+	unsafe.Send = chain.NewCoins(chain.NewCoin("ugnot", bond))
+	id := OpenClaim(as(who), x.boards[0].Hex(), x.boards[gens].Hex(), gens, x.root.Hex(),
+		x.path(0), x.path(gens), window, "https://example.com/trace.json")
+	unsafe.Send = nil
+	return id
+}
+
+func TestCallsWithoutBondRejectCoins(t *testing.T) {
+	reset()
+	gens, cheat := 32, 9
+	lie := buildTrace(seed, gens, cheat)
+	id := open(t, lie, gens, "g1mallory", 1_000_000, 30)
+	unsafe.Send = chain.NewCoins(chain.NewCoin("ugnot", 5))
+	mustPanic(t, "takes no coins", func() {
+		Challenge(as("g1bob"), id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.leaves[cheat].Hex(), lie.path(cheat))
+	})
+	mustPanic(t, "takes no coins", func() { Finalize(as("g1bob"), id) })
+	mustPanic(t, "takes no coins", func() { Bench(as("g1bob"), seed.Hex(), 2) })
+	unsafe.Send = nil
+	if ClaimStatus(id) != "open" || len(banker.Sent) != 0 {
+		t.Fatal("rejected calls must not change state")
+	}
+}
+
+func TestHonestClaimFinalizes(t *testing.T) {
+	reset()
+	gens := 200
+	x := buildTrace(seed, gens, -1)
+	id := open(t, x, gens, "g1alice", 1_500_000, 50)
+	if totalLocked != 1_500_000 {
+		t.Fatal("bond not locked")
+	}
+	// Every honest transition resists a challenge.
+	for g := 1; g <= gens; g += 37 {
+		mustPanic(t, "no fraud", func() {
+			Challenge(as("g1bob"), id, g, x.boards[g-1].Hex(), x.path(g-1), x.leaves[g].Hex(), x.path(g))
+		})
+	}
+	mustPanic(t, "window open", func() { Finalize(as("g1carol"), id) })
+	runtime.Height = 151
+	Finalize(as("g1carol"), id) // anyone can finalize; coins go to the proposer
+	if len(banker.Sent) != 1 || banker.Sent[0].To != "g1alice" || banker.Sent[0].Amt[0].Amount != 1_500_000 {
+		t.Fatalf("bond must return to the proposer: %+v", banker.Sent)
+	}
+	if totalLocked != 0 {
+		t.Fatal("locked must be zero")
+	}
+	if openCount != 0 || finalCount != 1 || slashedCount != 0 {
+		t.Fatal("counters after finalize")
+	}
+	if !strings.Contains(ClaimInfo(id), ";height:151") {
+		t.Fatal("ClaimInfo must report the current height")
+	}
+	if !strings.Contains(ClaimInfo(id), "status:final") || !strings.Contains(ClaimInfo(id), "gens:200;root:"+x.root.Hex()) {
+		t.Fatal("ClaimInfo")
+	}
+	mustPanic(t, "claim is final", func() { Finalize(as("g1carol"), id) })
+	mustPanic(t, "claim is final", func() {
+		Challenge(as("g1bob"), id, 1, x.boards[0].Hex(), x.path(0), x.leaves[1].Hex(), x.path(1))
+	})
+	if !strings.Contains(Render("claim/1"), "Final") {
+		t.Fatal("render final")
+	}
+}
+
+func TestCheaterIsSlashedOnce(t *testing.T) {
+	reset()
+	gens, cheat := 1024, 617
+	honest := buildTrace(seed, gens, -1)
+	lie := buildTrace(seed, gens, cheat)
+	id := open(t, lie, gens, "g1mallory", 2_000_000, 100)
+
+	// Watcher: first differing leaf.
+	first := -1
+	for i := range lie.leaves {
+		if lie.leaves[i] != honest.leaves[i] {
+			first = i
+			break
+		}
+	}
+	if first != cheat {
+		t.Fatalf("first divergence %d", first)
+	}
+	// Challenge with the proposer's full board to get a visual diff.
+	runtime.Height = 150
+	Challenge(as("g1bob"), id, first, lie.boards[first-1].Hex(), lie.path(first-1), lie.boards[first].Hex(), lie.path(first))
+	c := claims[id-1]
+	if c.Status != StatusSlashed || c.Challenger != "g1bob" || c.FraudGen != cheat || !c.HasClaimed {
+		t.Fatalf("bad slashed state: %+v", c.Status)
+	}
+	if c.DiffCount != 1 || len(c.DiffCells) != 1 || !c.ClaimedBoard().Equal(lie.boards[first]) {
+		t.Fatal("sparse diff must rebuild the proposer's board exactly")
+	}
+	if len(banker.Sent) != 1 || banker.Sent[0].To != "g1bob" || banker.Sent[0].Amt[0].Amount != 2_000_000 {
+		t.Fatalf("bond must go to the challenger: %+v", banker.Sent)
+	}
+	if openCount != 0 || slashedCount != 1 || finalCount != 0 {
+		t.Fatal("counters after slash")
+	}
+	if totalLocked != 0 || slashedSum != 2_000_000 {
+		t.Fatal("accounting")
+	}
+	// No second payout, from any path.
+	mustPanic(t, "claim is slashed", func() {
+		Challenge(as("g1eve"), id, first, lie.boards[first-1].Hex(), lie.path(first-1), lie.leaves[first].Hex(), lie.path(first))
+	})
+	runtime.Height = 10_000
+	mustPanic(t, "claim is slashed", func() { Finalize(as("g1mallory"), id) })
+	if len(banker.Sent) != 1 {
+		t.Fatal("exactly one payout")
+	}
+	out := Render("claim/1")
+	if !strings.Contains(out, "Fraud proven at generation 617") || !strings.Contains(out, "data:image/svg+xml;base64,") {
+		t.Fatal("render slashed claim with diff")
+	}
+}
+
+func TestChallengeAfterDeadlineRejected(t *testing.T) {
+	reset()
+	gens, cheat := 64, 10
+	lie := buildTrace(seed, gens, cheat)
+	id := open(t, lie, gens, "g1mallory", 1_000_000, 30)
+	runtime.Height = 131 // deadline was 130
+	mustPanic(t, "window closed", func() {
+		Challenge(as("g1bob"), id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.leaves[cheat].Hex(), lie.path(cheat))
+	})
+	// At exactly the deadline it is still accepted.
+	reset()
+	id = open(t, lie, gens, "g1mallory", 1_000_000, 30)
+	runtime.Height = 130
+	Challenge(as("g1bob"), id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.leaves[cheat].Hex(), lie.path(cheat))
+}
+
+func TestOpenClaimValidation(t *testing.T) {
+	reset()
+	gens := 32
+	x := buildTrace(seed, gens, -1)
+	call := func(send chain.Coins, finalHex string, window int64, uri string, caller chain.Realm) {
+		unsafe.Send = send
+		OpenClaim(caller, x.boards[0].Hex(), finalHex, gens, x.root.Hex(), x.path(0), x.path(gens), window, uri)
+	}
+	ok := chain.NewCoins(chain.NewCoin("ugnot", 1_000_000))
+	final := x.boards[gens].Hex()
+	uri := "https://example.com/t.json"
+	mustPanic(t, "single ugnot", func() { call(nil, final, 50, uri, as("g1a")) })
+	mustPanic(t, "single ugnot", func() { call(chain.NewCoins(chain.NewCoin("foo", 1_000_000)), final, 50, uri, as("g1a")) })
+	mustPanic(t, "at least", func() { call(chain.NewCoins(chain.NewCoin("ugnot", 999_999)), final, 50, uri, as("g1a")) })
+	mustPanic(t, "window", func() { call(ok, final, 5, uri, as("g1a")) })
+	mustPanic(t, "traceURI", func() { call(ok, final, 50, "javascript:x", as("g1a")) })
+	mustPanic(t, "final board is not", func() { call(ok, x.boards[gens-1].Hex(), 50, uri, as("g1a")) })
+	viaRealm := &fakeRealm{addr: "g1arena", prev: &fakeRealm{addr: "g1other", user: false}}
+	mustPanic(t, "directly by a user", func() { call(ok, final, 50, uri, viaRealm) })
+	if len(claims) != 0 || totalLocked != 0 {
+		t.Fatal("rejected claims must leave no state")
+	}
+}
+
+func TestChallengeWithLeafHashOnly(t *testing.T) {
+	reset()
+	gens, cheat := 128, 77
+	lie := buildTrace(seed, gens, cheat)
+	id := open(t, lie, gens, "g1mallory", 1_000_000, 30)
+	Challenge(as("g1bob"), id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.leaves[cheat].Hex(), lie.path(cheat))
+	if claims[id-1].HasClaimed {
+		t.Fatal("leaf-only challenge has no claimed board")
+	}
+	if !strings.Contains(Render("claim/1"), "does not match the committed leaf") {
+		t.Fatal("render leaf-only fraud")
+	}
+	if !strings.Contains(Render(""), "slashed") {
+		t.Fatal("home must list the claim")
+	}
+}
+
+func TestBench(t *testing.T) {
+	reset()
+	if Bench(as("g1a"), seed.Hex(), 100) != life.StepN(seed, 100).Population() {
+		t.Fatal("bench population")
+	}
+}

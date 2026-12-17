@@ -1,0 +1,7 @@
+package arena
+
+import "chain"
+
+// Go-only shims for Gno builtins.
+type address = chain.Address
+type realm = chain.Realm
