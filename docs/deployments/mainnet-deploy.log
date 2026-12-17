@@ -1,0 +1,99 @@
+About to publish PERMANENT mainnet paths:
+  gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life
+  gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace
+  gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+Type 'yes' to continue: ==> gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life
+    absent: publishing
+
+OK!
+GAS WANTED: 60000000
+GAS USED:   16663311
+HEIGHT:     2356579
+EVENTS:     []
+INFO:       
+TX HASH:    x9AJqL+Zu97s1e4ontmJR6vaj17b7VzmoFmExxoYukY=
+PKGPATH:    gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life
+    waiting for gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life to be live (max 600s)...
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    inert: waiting for package approval
+    gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life is not live after 600s (last status: inert). Stopping here.
+    Re-run the same command later: live packages are skipped, inert ones are only waited for.
+==> gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace
+
+OK!
+GAS WANTED: 60000000
+GAS USED:   11395957
+HEIGHT:     2356759
+EVENTS:     []
+INFO:       
+TX HASH:    r1tQuVXEFU01SGVw/k2tqGeeQ+OG3HaHyO6xWg/V0p8=
+PKGPATH:    gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace
+==> gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
+
+OK!
+GAS WANTED: 60000000
+GAS USED:   26806032
+HEIGHT:     2356760
+EVENTS:     []
+INFO:       
+TX HASH:    t79d/+PQT3GCgEH5YGHqUK8mLEPFJwu5seauZ1jVbyQ=
+PKGPATH:    gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena

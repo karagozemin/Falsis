@@ -6,7 +6,8 @@
 Falsis is an optimistic verifiable-computation protocol for Gno.land, shown through Conway's Game of Life. A proposer runs a long simulation off-chain and posts the result with the Merkle root of every generation and a GNOT bond. Anyone can recompute it. If even one generation is wrong, a **one-step fraud proof** makes the realm recompute **just that generation**, and the bond goes to whoever caught the lie. The chain never runs the whole simulation.
 
 > **Testnet (Onyx, live):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
-> Mainnet: not deployed yet. · Source: https://github.com/karagozemin/Falsis
+> **Mainnet:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` (https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena). All three packages are published and **awaiting package approval** (mainnet's `inert` code policy): until an approver enables them the page does not render. Details: [`docs/deployments/mainnet.md`](docs/deployments/mainnet.md).
+> Source: https://github.com/karagozemin/Falsis
 >
 > Live demo on Onyx: an honest claim finalized, two lying claims (full board and hash only) slashed at generation 617, bonds paid to the challenger. Every transaction hash, gas figure and balance check is in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
 
