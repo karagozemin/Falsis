@@ -15,7 +15,6 @@ import (
 	"chain"
 	"chain/banker"
 	"chain/runtime"
-	"chain/runtime/unsafe"
 	"strconv"
 
 	"gno.land/p/YOURADDR/falsis/life"
@@ -113,11 +112,11 @@ var (
 // Both ends of the trace are checked against the root before the claim is
 // accepted, so a proposer cannot later swap the seed or the result.
 func OpenClaim(cur realm, seedHex, finalHex string, gens int, rootHex, seedPath, finalPath string, window int64, traceURI string) int {
-	caller := cur.Previous()
+	caller := runtime.PreviousRealm()
 	if !caller.IsUserCall() {
 		panic("arena: OpenClaim must be called directly by a user")
 	}
-	bond := exactBond(unsafe.OriginSend())
+	bond := exactBond(banker.OriginSend())
 	if window < MinWindow || window > MaxWindow {
 		panic("arena: window must be between " + i64(MinWindow) + " and " + i64(MaxWindow) + " blocks")
 	}
@@ -210,7 +209,7 @@ func Challenge(cur realm, id int, gen int, prevHex, prevPath, claimedHex, claime
 	}
 
 	// Effects first: the claim leaves Open before any coin moves.
-	winner := cur.Previous().Address()
+	winner := runtime.PreviousRealm().Address()
 	c.Status = StatusSlashed
 	c.ClosedAt = h
 	c.Challenger = winner
@@ -324,14 +323,14 @@ func pay(cur realm, to address, amount int64) {
 	if amount <= 0 {
 		return
 	}
-	bk := banker.NewBanker(banker.BankerTypeRealmSend, cur)
-	bk.SendCoins(cur.Address(), to, chain.NewCoins(chain.NewCoin(Denom, amount)))
+	bk := banker.NewBanker(banker.BankerTypeRealmSend)
+	bk.SendCoins(runtime.CurrentRealm().Address(), to, chain.NewCoins(chain.NewCoin(Denom, amount)))
 }
 
 // rejectCoins refuses coins on calls that do not take any, so nothing can
 // get stuck in the realm outside the bond accounting.
 func rejectCoins() {
-	if len(unsafe.OriginSend()) > 0 {
+	if len(banker.OriginSend()) > 0 {
 		panic("arena: this call takes no coins; remove -send")
 	}
 }

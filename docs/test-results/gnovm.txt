@@ -1,104 +1,104 @@
-# gno test (GnoVM) — 2026-12-17T21:18Z
-# gno commit: b7190c08ceaa1c055993174bc11a5de78495bf35 (Thu Dec 17 15:43:07 2026 +0100)
-# go: go version go1.25.9 darwin/arm64
+# gno test (GnoVM) — 2026-12-17T21:26Z
+# gno v1.0.0 (e3d37187d4747a5a371c9a0b668d314ce28b55ba); Onyx and mainnet report node version v1.0.0-rc.0
+# go: go version go1.24.4 darwin/arm64
 
 gno test under namespace falsistest
-=== RUN   TestRenderHomeEmpty
---- PASS: TestRenderHomeEmpty (0.00s)
---- GAS:  3288090
-=== RUN   TestRenderUnknownClaim
---- PASS: TestRenderUnknownClaim (0.00s)
---- GAS:  557630
-=== RUN   TestValidURI
---- PASS: TestValidURI (0.00s)
---- GAS:  2058283
-=== RUN   TestGNOTFormat
---- PASS: TestGNOTFormat (0.00s)
---- GAS:  546626
-=== RUN   TestStatusNames
---- PASS: TestStatusNames (0.00s)
---- GAS:  359488
-=== RUN   TestGnoVMCheaterIsSlashed
---- PASS: TestGnoVMCheaterIsSlashed (0.11s)
---- GAS:  400628684
-=== RUN   TestGnoVMHonestClaimFinalizes
---- PASS: TestGnoVMHonestClaimFinalizes (0.08s)
---- GAS:  319295794
-ok      ./r/arena 	0.80s
-=== RUN   TestDepth
---- PASS: TestDepth (0.00s)
---- GAS:  438813
-=== RUN   TestEveryLeafVerifies
---- PASS: TestEveryLeafVerifies (0.21s)
---- GAS:  780898579
-=== RUN   TestLeafBindsGeneration
---- PASS: TestLeafBindsGeneration (0.02s)
---- GAS:  90335296
-=== RUN   TestPaddingIsNotAGeneration
---- PASS: TestPaddingIsNotAGeneration (0.00s)
---- GAS:  23391808
-=== RUN   TestWrongPathLengthRejected
---- PASS: TestWrongPathLengthRejected (0.01s)
---- GAS:  44943871
-=== RUN   TestEndpoints
---- PASS: TestEndpoints (0.08s)
---- GAS:  291932445
-=== RUN   TestHonestTraceCannotBeSlashed
---- PASS: TestHonestTraceCannotBeSlashed (0.13s)
---- GAS:  524731399
-=== RUN   TestCheatIsCaughtAtTheExactGeneration
---- PASS: TestCheatIsCaughtAtTheExactGeneration (1.16s)
---- GAS:  4913921583
-=== RUN   TestGarbageLeafIsProvableFraud
---- PASS: TestGarbageLeafIsProvableFraud (0.01s)
---- GAS:  79021252
-=== RUN   TestForgedPreviousBoardRejected
---- PASS: TestForgedPreviousBoardRejected (0.01s)
---- GAS:  73287096
-=== RUN   TestPathEncodingRoundTrip
---- PASS: TestPathEncodingRoundTrip (0.11s)
---- GAS:  432997725
-=== RUN   TestMaxGenerations
---- PASS: TestMaxGenerations (0.00s)
---- GAS:  357341
-ok      ./p/trace 	2.32s
 === RUN   TestStepMatchesNaiveReference
---- PASS: TestStepMatchesNaiveReference (42.67s)
---- GAS:  154984546812
+--- PASS: TestStepMatchesNaiveReference (38.95s)
+--- GAS:  73963280999
 === RUN   TestBlockIsStill
 --- PASS: TestBlockIsStill (0.00s)
---- GAS:  3455391
+--- GAS:  1606453
 === RUN   TestBlinkerHasPeriodTwo
 --- PASS: TestBlinkerHasPeriodTwo (0.00s)
---- GAS:  6570574
+--- GAS:  3061570
 === RUN   TestGliderTravelsAndWraps
---- PASS: TestGliderTravelsAndWraps (0.38s)
---- GAS:  1511841518
+--- PASS: TestGliderTravelsAndWraps (0.36s)
+--- GAS:  710427710
 === RUN   TestBlinkerAcrossTheEdge
 --- PASS: TestBlinkerAcrossTheEdge (0.00s)
---- GAS:  9462394
+--- GAS:  4425829
 === RUN   TestExtinction
 --- PASS: TestExtinction (0.00s)
---- GAS:  9523262
+--- GAS:  4447755
 === RUN   TestOvercrowding
 --- PASS: TestOvercrowding (0.00s)
---- GAS:  6531326
+--- GAS:  3044083
 === RUN   TestSerializationRoundTrip
 --- PASS: TestSerializationRoundTrip (0.00s)
---- GAS:  16734884
+--- GAS:  7260602
 === RUN   TestCanonicalLayout
 --- PASS: TestCanonicalLayout (0.00s)
---- GAS:  2854775
+--- GAS:  1248609
 === RUN   TestBadInputs
 --- PASS: TestBadInputs (0.00s)
---- GAS:  1508597
+--- GAS:  648588
 === RUN   TestPopulation
 --- PASS: TestPopulation (0.00s)
---- GAS:  1317947
+--- GAS:  576945
 === RUN   TestBase64
 --- PASS: TestBase64 (0.00s)
---- GAS:  559957
+--- GAS:  233830
 === RUN   TestDiffSVGMarksDisagreement
 --- PASS: TestDiffSVGMarksDisagreement (0.00s)
---- GAS:  7965947
-ok      ./p/life 	43.60s
+--- GAS:  3016881
+ok      ./p/life 	39.80s
+=== RUN   TestDepth
+--- PASS: TestDepth (0.00s)
+--- GAS:  199422
+=== RUN   TestEveryLeafVerifies
+--- PASS: TestEveryLeafVerifies (0.16s)
+--- GAS:  343883500
+=== RUN   TestLeafBindsGeneration
+--- PASS: TestLeafBindsGeneration (0.01s)
+--- GAS:  41220469
+=== RUN   TestPaddingIsNotAGeneration
+--- PASS: TestPaddingIsNotAGeneration (0.00s)
+--- GAS:  10656809
+=== RUN   TestWrongPathLengthRejected
+--- PASS: TestWrongPathLengthRejected (0.00s)
+--- GAS:  20521886
+=== RUN   TestEndpoints
+--- PASS: TestEndpoints (0.06s)
+--- GAS:  133152101
+=== RUN   TestHonestTraceCannotBeSlashed
+--- PASS: TestHonestTraceCannotBeSlashed (0.10s)
+--- GAS:  233378659
+=== RUN   TestCheatIsCaughtAtTheExactGeneration
+--- PASS: TestCheatIsCaughtAtTheExactGeneration (0.98s)
+--- GAS:  2170311354
+=== RUN   TestGarbageLeafIsProvableFraud
+--- PASS: TestGarbageLeafIsProvableFraud (0.02s)
+--- GAS:  36002384
+=== RUN   TestForgedPreviousBoardRejected
+--- PASS: TestForgedPreviousBoardRejected (0.01s)
+--- GAS:  33412156
+=== RUN   TestPathEncodingRoundTrip
+--- PASS: TestPathEncodingRoundTrip (0.09s)
+--- GAS:  198246376
+=== RUN   TestMaxGenerations
+--- PASS: TestMaxGenerations (0.00s)
+--- GAS:  158966
+ok      ./p/trace 	1.50s
+=== RUN   TestRenderHomeEmpty
+--- PASS: TestRenderHomeEmpty (0.00s)
+--- GAS:  1285287
+=== RUN   TestRenderUnknownClaim
+--- PASS: TestRenderUnknownClaim (0.00s)
+--- GAS:  243919
+=== RUN   TestValidURI
+--- PASS: TestValidURI (0.00s)
+--- GAS:  857535
+=== RUN   TestGNOTFormat
+--- PASS: TestGNOTFormat (0.00s)
+--- GAS:  241460
+=== RUN   TestStatusNames
+--- PASS: TestStatusNames (0.00s)
+--- GAS:  159744
+=== RUN   TestGnoVMCheaterIsSlashed
+--- PASS: TestGnoVMCheaterIsSlashed (0.09s)
+--- GAS:  179427075
+=== RUN   TestGnoVMHonestClaimFinalizes
+--- PASS: TestGnoVMHonestClaimFinalizes (0.07s)
+--- GAS:  145024291
+ok      ./r/arena 	0.22s

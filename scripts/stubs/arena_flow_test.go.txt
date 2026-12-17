@@ -9,7 +9,6 @@ import (
 	"chain/banker"
 	"chain/life"
 	"chain/runtime"
-	"chain/runtime/unsafe"
 	"chain/trace"
 	"strings"
 	"testing"
@@ -32,6 +31,9 @@ func (r *fakeRealm) Previous() chain.Realm { return r.prev }
 func (r *fakeRealm) IsUserCall() bool      { return r.user }
 
 func as(user string) chain.Realm {
+	// gno v1.0.0: the realm reads its caller from runtime.PreviousRealm().
+	runtime.Prev = runtime.Realm{Addr: chain.Address(user)}
+	runtime.Cur = runtime.Realm{Addr: "g1arena", Pkg: "gno.land/r/x/arena"}
 	return &fakeRealm{addr: "g1arena", prev: &fakeRealm{addr: chain.Address(user), user: true}}
 }
 
@@ -41,7 +43,7 @@ func reset() {
 	openCount, slashedCount, finalCount = 0, 0, 0
 	banker.Sent = nil
 	runtime.Height = 100
-	unsafe.Send = nil
+	banker.Send = nil
 }
 
 func mustPanic(t *testing.T, want string, f func()) {
@@ -86,10 +88,10 @@ func (t tr) path(i int) string { return trace.EncodePath(trace.Proof(t.leaves, i
 var seed = life.Parse(28, 28, []string{".##", "##.", ".#."}) // R-pentomino
 
 func open(t *testing.T, x tr, gens int, who string, bond int64, window int64) int {
-	unsafe.Send = chain.NewCoins(chain.NewCoin("ugnot", bond))
+	banker.Send = chain.NewCoins(chain.NewCoin("ugnot", bond))
 	id := OpenClaim(as(who), x.boards[0].Hex(), x.boards[gens].Hex(), gens, x.root.Hex(),
 		x.path(0), x.path(gens), window, "https://example.com/trace.json")
-	unsafe.Send = nil
+	banker.Send = nil
 	return id
 }
 
@@ -98,13 +100,13 @@ func TestCallsWithoutBondRejectCoins(t *testing.T) {
 	gens, cheat := 32, 9
 	lie := buildTrace(seed, gens, cheat)
 	id := open(t, lie, gens, "g1mallory", 1_000_000, 30)
-	unsafe.Send = chain.NewCoins(chain.NewCoin("ugnot", 5))
+	banker.Send = chain.NewCoins(chain.NewCoin("ugnot", 5))
 	mustPanic(t, "takes no coins", func() {
 		Challenge(as("g1bob"), id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.leaves[cheat].Hex(), lie.path(cheat))
 	})
 	mustPanic(t, "takes no coins", func() { Finalize(as("g1bob"), id) })
 	mustPanic(t, "takes no coins", func() { Bench(as("g1bob"), seed.Hex(), 2) })
-	unsafe.Send = nil
+	banker.Send = nil
 	if ClaimStatus(id) != "open" || len(banker.Sent) != 0 {
 		t.Fatal("rejected calls must not change state")
 	}
@@ -224,7 +226,7 @@ func TestOpenClaimValidation(t *testing.T) {
 	gens := 32
 	x := buildTrace(seed, gens, -1)
 	call := func(send chain.Coins, finalHex string, window int64, uri string, caller chain.Realm) {
-		unsafe.Send = send
+		banker.Send = send
 		OpenClaim(caller, x.boards[0].Hex(), finalHex, gens, x.root.Hex(), x.path(0), x.path(gens), window, uri)
 	}
 	ok := chain.NewCoins(chain.NewCoin("ugnot", 1_000_000))
@@ -237,7 +239,10 @@ func TestOpenClaimValidation(t *testing.T) {
 	mustPanic(t, "traceURI", func() { call(ok, final, 50, "javascript:x", as("g1a")) })
 	mustPanic(t, "final board is not", func() { call(ok, x.boards[gens-1].Hex(), 50, uri, as("g1a")) })
 	viaRealm := &fakeRealm{addr: "g1arena", prev: &fakeRealm{addr: "g1other", user: false}}
-	mustPanic(t, "directly by a user", func() { call(ok, final, 50, uri, viaRealm) })
+	mustPanic(t, "directly by a user", func() {
+		runtime.Prev = runtime.Realm{Addr: "g1other", Pkg: "gno.land/r/x/other"} // called through another realm
+		call(ok, final, 50, uri, viaRealm)
+	})
 	if len(claims) != 0 || totalLocked != 0 {
 		t.Fatal("rejected claims must leave no state")
 	}
