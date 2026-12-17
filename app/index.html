@@ -2,212 +2,387 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Falsis — Life Arena</title>
-<meta name="description" content="Optimistic verifiable computation on Gno.land: one-step fraud proofs over a Game of Life trace.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Crect width='4' height='4' fill='%2314110F'/%3E%3Crect x='1' y='0' width='1' height='1' fill='%23F2B544'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23F2B544'/%3E%3Crect x='0' y='2' width='3' height='1' fill='%23F2B544'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Falsis Life Arena</title>
+<meta name="description" content="Optimistic verifiable computation on Gno.land: one wrong cell, one step on-chain, one verdict.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 4'%3E%3Crect width='4' height='4' fill='%23120e0b'/%3E%3Crect x='1' y='0' width='1' height='1' fill='%23f2b544'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%23f2b544'/%3E%3Crect x='0' y='2' width='3' height='1' fill='%23f2b544'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #14110F; --panel: #1B1714; --panel-2: #221C18; --line: #3A302A;
-  --text: #EDE6DF; --muted: #A89C91; --amber: #F2B544; --red: #FF4D4D; --green: #3DDC97; --blue: #7FB2FF;
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
-a { color: var(--amber); }
-button, input, select { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
-header { border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
-.bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 0; }
-.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
-.brand b { font-size: 18px; letter-spacing: .02em; }
-.brand span { color: var(--muted); font-size: 13px; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { background: transparent; border: 0; padding: 6px 12px; cursor: pointer; color: var(--muted); }
-.seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--amber); }
-.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--muted); margin-right: 6px; }
-.dot.ok { background: var(--green); } .dot.bad { background: var(--red); } .dot.wait { background: var(--amber); }
-nav.tabs { display: flex; gap: 4px; overflow-x: auto; }
-nav.tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; padding: 10px 12px; cursor: pointer; color: var(--muted); white-space: nowrap; }
-nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--amber); }
-main.wrap { padding-top: 20px; padding-bottom: 60px; }
-section[hidden] { display: none; }
-h1 { font-size: 26px; margin: 0 0 6px; } h2 { font-size: 19px; margin: 24px 0 10px; } h3 { font-size: 16px; margin: 16px 0 8px; }
-p { margin: 0 0 10px; } .muted { color: var(--muted); } .small { font-size: 13px; }
-.banner { border: 1px solid var(--line); border-left: 3px solid var(--amber); background: var(--panel); padding: 10px 14px; border-radius: 6px; margin: 0 0 16px; }
-.banner.bad { border-left-color: var(--red); } .banner.ok { border-left-color: var(--green); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 14px 0; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
-.card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
-.card .v { font: 600 22px/1.2 var(--mono); margin-top: 4px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
-tbody tr.click { cursor: pointer; } tbody tr.click:hover, tbody tr.click:focus { background: var(--panel-2); outline: none; }
-.mono { font-family: var(--mono); word-break: break-all; }
-.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; border: 1px solid currentColor; font-family: var(--mono); }
-.b-open { color: var(--amber); } .b-slashed { color: var(--red); } .b-final { color: var(--green); } .b-wait { color: var(--blue); }
-.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; } .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } .grid2 > *, .grid3 > * { min-width: 0; }
-@media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); } .card .v { font-size: 18px; } }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
-.board { width: 100%; max-width: 384px; aspect-ratio: 1; display: block; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); touch-action: none; }
-figure { margin: 0; } figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
-label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
-input[type=text], input[type=number], select { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } .row > * { flex: 1 1 140px; }
-.btn { background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; cursor: pointer; }
-.btn:hover { border-color: var(--amber); } .btn.primary { background: var(--amber); color: #1a1410; border-color: var(--amber); font-weight: 600; }
-.btn:disabled { opacity: .5; cursor: not-allowed; }
-.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-pre.cmd { background: #0E0C0A; border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; font: 12px/1.5 var(--mono); white-space: pre; margin: 8px 0 0; max-height: 280px; }
-.steps { list-style: none; padding: 0; margin: 10px 0; } .steps li { padding: 4px 0; font-family: var(--mono); font-size: 13px; }
-.steps li::before { content: "•"; color: var(--muted); margin-right: 8px; }
-.steps li.ok::before { content: "✓"; color: var(--green); } .steps li.bad::before { content: "✗"; color: var(--red); } .steps li.run::before { content: "…"; color: var(--amber); }
-.verdict { font-size: 20px; font-weight: 700; margin: 12px 0 4px; } .verdict.bad { color: var(--red); } .verdict.ok { color: var(--green); }
-.tag { font: 600 11px var(--mono); letter-spacing: .08em; color: var(--blue); border: 1px solid var(--blue); border-radius: 4px; padding: 1px 6px; }
-.md img { max-width: 100%; width: 256px; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 4px; margin: 4px 8px 4px 0; vertical-align: top; }
-.md table { margin: 10px 0; } .md blockquote { margin: 10px 0; padding: 6px 12px; border-left: 3px solid var(--amber); background: var(--panel); }
-.md code { font-family: var(--mono); background: var(--panel-2); padding: 0 4px; border-radius: 3px; word-break: break-all; }
-.md pre { background: #0E0C0A; padding: 10px; border-radius: 6px; overflow-x: auto; }
-.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
-.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-#realm-link, footer, .banner, .mono { overflow-wrap: anywhere; }
-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; padding: 18px 0 30px; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+:root{color-scheme:dark;--bg:#120e0b;--bg2:#1a1410;--panel:#1f1813;--panel2:#271e17;--line:#3a2e24;--ink:#efe6dc;--mute:#a8998a;--amber:#f2b544;--red:#ff4d4d;--green:#3ddc97;--blue:#8fb8ff;
+--serif:"Fraunces",Georgia,serif;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
+a{color:var(--amber)} code{font-family:var(--mono);font-size:.9em;background:var(--panel2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.band{padding-block:clamp(40px,6vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--serif);font-weight:800;line-height:1.05;margin:0 0 .4em;letter-spacing:-.01em}
+h1{font-size:clamp(38px,5.4vw,64px)} h2{font-size:clamp(30px,3.6vw,46px)} h3{font-size:21px;font-weight:600}
+p{margin:0 0 1em} .lede{font-size:clamp(17px,1.4vw,19px);color:var(--mute);max-width:56ch}
+.mono{font-family:var(--mono);overflow-wrap:anywhere} .red{color:var(--red)} .green{color:var(--green)} .amber{color:var(--amber)}
+
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(18,14,11,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:21}
+.hb{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-right:auto}
+.logo canvas{width:28px;height:28px;image-rendering:pixelated}
+.logo b{font:800 21px var(--serif);letter-spacing:.02em}
+.hb nav{display:flex;gap:18px} .hb nav a{color:var(--mute);text-decoration:none;font-size:15px} .hb nav a:hover{color:var(--ink)}
+@media(max-width:760px){.hb nav{display:none}}
+
+.hero{background:radial-gradient(1200px 600px at 75% 10%,#2a1d10 0%,var(--bg) 60%);padding-top:clamp(28px,4vw,56px)}
+.hgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:980px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.kick{display:inline-flex;align-items:center;gap:8px;color:var(--amber);font-size:14px;margin-bottom:16px}
+.kick i{width:8px;height:8px;border-radius:2px;background:var(--amber);box-shadow:0 0 12px var(--amber)}
+#game-steps{list-style:none;padding:0;margin:22px 0;display:grid;gap:8px}
+#game-steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;color:var(--mute);padding:10px 12px;border-radius:10px;border:1px solid transparent;transition:background .3s,border-color .3s,color .3s}
+#game-steps li b{display:block;color:var(--ink);font-weight:600}
+#game-steps li span.n{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);font:600 14px var(--mono);color:var(--mute)}
+#game-steps li.now{background:var(--panel);border-color:var(--line);color:var(--ink)} #game-steps li.now span.n{background:var(--amber);color:#1a1209;border-color:var(--amber);box-shadow:0 0 18px rgba(242,181,68,.45)}
+#game-steps li.done span.n{background:#173327;border-color:#245b43;color:var(--green)}
+.score{display:flex;gap:12px;flex-wrap:wrap}
+.score div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:130px}
+.score small{display:block;color:var(--mute);font-size:13px} .score b{font:600 22px var(--mono)}
+#g-wallet{transition:transform .3s,border-color .3s} #g-wallet.pop{transform:scale(1.08);border-color:var(--green);box-shadow:0 0 24px rgba(61,220,151,.35)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+
+#game-stage{position:relative;overflow:clip;background:linear-gradient(180deg,#1d1611,#150f0c);border:1px solid var(--line);border-radius:18px;padding:clamp(12px,1.6vw,20px);box-shadow:0 30px 80px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,220,160,.06)}
+#game-stage.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media(max-width:640px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.screen{position:relative} #game-board{width:100%;aspect-ratio:1;display:block;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font:13px var(--mono);color:var(--mute);margin-top:8px}
+.hud b{color:var(--ink);font-weight:600}
+.side h4{margin:0 0 6px;font:600 13px var(--sans);color:var(--mute)}
+#game-leaves{width:100%;display:block;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.rootrow{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.rootrow small{color:var(--mute);font-size:12px;display:block} .rootrow .mono{font-size:13px}
+#g-bond{display:inline-flex;align-items:center;gap:8px;font:600 13px var(--mono);padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute);transition:all .3s;white-space:nowrap}
+#g-bond i{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe2a1,#c98a1d);box-shadow:0 0 10px rgba(242,181,68,.5)}
+#g-bond.locked{color:var(--amber);border-color:#6b4f22;background:#2a1d0e}
+#game-tree{width:100%;display:block;border-radius:8px;border:1px solid var(--line);background:var(--bg);margin-top:10px}
+#game-proof{margin-top:10px} #pf-rows{list-style:none;padding:0;margin:6px 0 0;max-height:150px;overflow:auto;font-size:12px}
+#pf-rows li{display:grid;grid-template-columns:62px 1fr 1fr;gap:8px;padding:2px 0;color:var(--mute);animation:rowin .25s both}
+#pf-rows .g{color:var(--green)} #pf-rows .r{color:var(--red)}
+@keyframes rowin{from{opacity:0;transform:translateY(4px)}}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#game-status{flex:1 1 100%;min-height:52px;color:var(--ink);font-size:15px;margin:2px 0 0}
+.cta{min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;transition:transform .15s,box-shadow .2s,background .2s}
+.cta:hover:not(:disabled){transform:translateY(-1px)} .cta:disabled{opacity:.6;cursor:progress}
+.cta.go{background:var(--amber);color:#1a1209;border-color:var(--amber);box-shadow:0 8px 26px rgba(242,181,68,.28)}
+.cta.red{background:var(--red);color:#1a0808;border-color:var(--red);box-shadow:0 8px 26px rgba(255,77,77,.3);animation:glow 1.4s infinite}
+@keyframes glow{50%{box-shadow:0 8px 40px rgba(255,77,77,.6)}}
+.ghost{min-height:48px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer}
+.verdict{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%) rotate(-6deg);padding:14px 26px;border:4px solid currentColor;border-radius:14px;text-align:center;background:rgba(18,14,11,.9);animation:stamp .45s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none;width:min(92%,460px)}
+.verdict.fraud{color:var(--red)} .verdict.final{color:var(--green)}
+.verdict strong{display:block;font:800 clamp(28px,4vw,44px)/1 var(--serif);letter-spacing:.04em}
+.verdict span{display:block;font:13px var(--mono);color:var(--ink);margin-top:6px}
+#v-hashes{font:12px var(--mono);color:var(--mute);margin-top:6px} #v-hashes b{font-weight:600}
+@keyframes stamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-6deg) scale(2.2)}}
+#game-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#g-coin{position:fixed;z-index:50;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffe9b8,#d4931f 70%,#8a5a12);box-shadow:0 0 22px rgba(242,181,68,.8);transition:transform .75s cubic-bezier(.5,-.3,.3,1.2)}
+
+.prob{background:var(--bg2);border-block:1px solid var(--line)}
+.pgrid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,4vw,64px);align-items:center}
+@media(max-width:900px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.gas{display:grid;gap:18px}
+.gas .row{display:grid;gap:6px}
+.gas .lab{display:flex;justify-content:space-between;gap:10px;font-size:15px} .gas .lab b{font:600 15px var(--mono);white-space:nowrap}
+.gas .track{position:relative;height:18px;background:var(--panel);border-radius:6px}
+.gas .fill{position:absolute;inset:0 auto 0 0;min-width:4px;border-radius:6px;background:var(--amber);transform-origin:left;animation:grow 1.2s cubic-bezier(.2,.8,.2,1) both}
+.gas .fill.over{background:repeating-linear-gradient(45deg,var(--red) 0 10px,#c73a3a 10px 20px);width:100%}
+@keyframes grow{from{transform:scaleX(0)}}
+.big{font:800 clamp(56px,8vw,104px)/.95 var(--serif);color:var(--amber);margin:.1em 0}
+
+.steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:28px}
+@media(max-width:980px){.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}} @media(max-width:560px){.steps4{grid-template-columns:minmax(0,1fr)}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.step canvas{width:100%;height:110px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.step h3{margin:4px 0 0} .step p{margin:0;color:var(--mute);font-size:15px}
+.step .fn{font:600 13px var(--mono);color:var(--amber)}
+
+.ev{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:24px}
+@media(max-width:900px){.ev{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ev div{border-top:2px solid var(--line);padding-top:12px} .ev b{display:block;font:800 clamp(34px,4vw,50px)/1 var(--serif);color:var(--ink)} .ev b.a{color:var(--amber)} .ev b.g{color:var(--green)} .ev b.r{color:var(--red)}
+.ev span{color:var(--mute);font-size:15px}
+.assume{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;margin-top:28px;padding:0;list-style:none}
+@media(max-width:700px){.assume{grid-template-columns:minmax(0,1fr)}}
+.assume li{padding-left:22px;position:relative;color:var(--mute)} .assume li::before{content:"";position:absolute;left:0;top:.55em;width:10px;height:10px;border-radius:2px;background:var(--amber)}
+.assume b{color:var(--ink)}
+
+.console{background:var(--bg2);border-top:1px solid var(--line)}
+.chead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.seg button{background:transparent;border:0;padding:0 16px;min-height:44px;cursor:pointer;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--panel2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--amber)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--mute);margin-right:6px} .dot.ok{background:var(--green)} .dot.bad{background:var(--red)} .dot.wait{background:var(--amber)}
+.small{font-size:13px} .muted{color:var(--mute)}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin:20px 0}
+nav.tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:12px 14px;cursor:pointer;color:var(--mute);white-space:nowrap;min-height:44px}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--amber)}
+section[hidden],div[hidden]{display:none}
+.banner{border:1px solid var(--line);border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;border-radius:10px;margin:0 0 16px;overflow-wrap:anywhere}
+.banner.bad{border-left-color:var(--red)} .banner.ok{border-left-color:var(--green)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card .k{color:var(--mute);font-size:13px} .card .v{font:600 22px/1.2 var(--mono);margin-top:4px}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:13px}
+tbody tr.click{cursor:pointer} tbody tr.click:hover,tbody tr.click:focus{background:var(--panel2);outline:none}
+.badge{display:inline-block;padding:1px 9px;border-radius:999px;font:12px var(--mono);border:1px solid currentColor}
+.b-open{color:var(--amber)} .b-slashed{color:var(--red)} .b-final{color:var(--green)} .b-wait{color:var(--blue)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px} .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.board{width:100%;max-width:384px;aspect-ratio:1;display:block;image-rendering:pixelated;border:1px solid var(--line);border-radius:8px;background:var(--bg);touch-action:none}
+figure{margin:0} figcaption{color:var(--mute);font-size:13px;margin-top:6px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input[type=text],input[type=number],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:16px;min-height:44px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end} .row>*{flex:1 1 150px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:0 16px;min-height:44px;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:var(--amber)} .btn.primary{background:var(--amber);color:#1a1209;border-color:var(--amber);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+pre.cmd{background:#0c0907;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;font:12px/1.5 var(--mono);white-space:pre;margin:8px 0 0;max-height:280px}
+.steps{list-style:none;padding:0;margin:12px 0} .steps li{padding:4px 0;font:13px var(--mono);overflow-wrap:anywhere}
+.steps li::before{content:"•";color:var(--mute);margin-right:8px} .steps li.ok::before{content:"✓";color:var(--green)} .steps li.bad::before{content:"✗";color:var(--red)} .steps li.run::before{content:"…";color:var(--amber)}
+.verdictline{font:800 26px var(--serif);margin:12px 0 4px} .verdictline.bad{color:var(--red)} .verdictline.ok{color:var(--green)}
+.tag{font:600 12px var(--mono);color:var(--blue);border:1px solid var(--blue);border-radius:4px;padding:1px 6px}
+.md img{max-width:100%;width:256px;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px;margin:4px 8px 4px 0;vertical-align:top}
+.md table{margin:10px 0} .md blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--amber);background:var(--panel)}
+.md pre{background:#0c0907;padding:10px;border-radius:8px;overflow-x:auto} .md h2,.md h3,.md h4{font-family:var(--serif)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap">
-    <div class="bar">
-      <div class="brand"><b>FALSIS</b><span>Life Arena · one-step fraud proofs on Gno.land</span></div>
-      <div class="seg" role="group" aria-label="Network">
-        <button id="net-mainnet" aria-pressed="false">Mainnet</button>
-        <button id="net-testnet" aria-pressed="true">Onyx testnet</button>
-      </div>
-      <span class="small"><span id="rpc-dot" class="dot"></span><span id="rpc-text">connecting…</span></span>
-    </div>
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <button role="tab" id="tab-arena" aria-controls="arena" aria-selected="true">Arena</button>
-      <button role="tab" id="tab-create" aria-controls="create" aria-selected="false">Create claim</button>
-      <button role="tab" id="tab-watch" aria-controls="watch" aria-selected="false">Watch &amp; challenge</button>
-      <button role="tab" id="tab-how" aria-controls="how" aria-selected="false">How it works</button>
-    </nav>
+  <div class="hb">
+    <a class="logo" href="#play" aria-label="Falsis home"><canvas id="logo" width="7" height="7" aria-hidden="true"></canvas><b>Falsis</b></a>
+    <nav aria-label="Page"><a href="#play">Play</a><a href="#why">Why</a><a href="#how">How it works</a><a href="#proof">Evidence</a><a href="#console">Console</a></nav>
+    <a class="btn" href="https://github.com/karagozemin/Falsis" style="min-height:40px">GitHub</a>
   </div>
 </header>
 
-<main class="wrap">
-  <div id="net-banner"></div>
-
-  <section id="arena" role="tabpanel" aria-labelledby="tab-arena">
-    <div id="arena-home">
-      <h1>Compute anywhere. Verify on Gno.land.</h1>
-      <p class="muted">1,024 generations off-chain. One disputed step on-chain. One verdict. Everything on this tab is read live from the realm.</p>
-      <div class="cards" id="stats"></div>
-      <h2>Claims</h2>
-      <div class="panel" style="padding:0;overflow-x:auto"><table><thead><tr><th>#</th><th>Status</th><th>Generations</th><th>Deadline</th><th>Root</th></tr></thead><tbody id="claims"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody></table></div>
-      <p class="small muted" id="realm-link"></p>
+<main>
+<section class="band hero" id="play" aria-labelledby="hero-title">
+  <div class="in hgrid">
+    <div>
+      <div class="kick"><i></i>Optimistic verifiable computation on Gno.land</div>
+      <h1 id="hero-title">One wrong cell. One step on-chain. One verdict.</h1>
+      <p class="lede">Anyone can claim they ran 1,024 generations of a simulation. Falsis lets anyone else prove them wrong by replaying <b>just one</b>, and take their bond. Play the watcher.</p>
+      <ol id="game-steps">
+        <li><span class="n">1</span><div><b>Claim</b>A proposer commits to every generation with a Merkle root and a GNOT bond.</div></li>
+        <li><span class="n">2</span><div><b>Watch</b>You recompute the trace and compare it leaf by leaf.</div></li>
+        <li><span class="n">3</span><div><b>Prove</b>Two Merkle paths and one board, not the whole trace.</div></li>
+        <li><span class="n">4</span><div><b>Verdict</b>The realm runs one step. A liar loses the bond to you.</div></li>
+      </ol>
+      <div class="score">
+        <div><small>Liars caught</small><b id="g-caught">0</b></div>
+        <div id="g-wallet"><small>Your wallet</small><b id="g-earned">0 GNOT</b></div>
+      </div>
+      <p class="note">Runs in your browser with the real Falsis engine: same rules, hashes and proofs as the realm. Nothing is sent to a chain.</p>
     </div>
-    <div id="arena-claim" hidden>
-      <div class="actions" style="margin:0 0 12px"><button class="btn" id="back">← All claims</button><button class="btn" id="claim-watch">Watch this claim</button><a class="btn" id="claim-gnoweb" target="_blank" rel="noopener" style="text-decoration:none">Open in gnoweb ↗</a></div>
-      <div id="claim-body" class="md"></div>
-    </div>
-  </section>
 
-  <section id="create" role="tabpanel" aria-labelledby="tab-create" hidden>
-    <h1>Create a claim</h1>
-    <p class="muted">Pick or draw a seed, run the simulation in your browser, and get the trace file plus the exact <code>OpenClaim</code> command. Nothing is signed here: you review the command and run it with <code>gnokey</code>.</p>
-    <div class="grid2">
-      <div class="panel">
-        <figure><canvas id="seed-canvas" class="board" width="384" height="384" aria-label="Seed board, 64 by 64. Click or drag to toggle cells."></canvas>
-        <figcaption>Seed · <span id="seed-pop">0</span> live cells · click or drag to toggle cells</figcaption></figure>
-        <div class="row">
-          <div><label for="preset">Preset</label><select id="preset"></select></div>
-          <div style="flex:0 0 auto"><button class="btn" id="seed-clear">Clear</button></div>
+    <div id="game-stage" aria-live="polite">
+      <div class="sgrid">
+        <div class="screen">
+          <canvas id="game-board" role="img" aria-label="The Game of Life board being simulated"></canvas>
+          <div class="hud"><span>seed <b id="g-seed">R-pentomino</b></span><span>gen <b id="g-gen">0</b> / 1024</span><span>cells <b id="g-pop">5</b></span></div>
+        </div>
+        <div class="side">
+          <h4>Committed trace · 1,025 leaves</h4>
+          <canvas id="game-leaves" role="img" aria-label="One tile per generation: amber committed, green verified, red wrong"></canvas>
+          <div class="rootrow"><div><small>Merkle root on-chain</small><span class="mono" id="g-root">—</span></div><span id="g-bond"><i></i>1 GNOT bond</span></div>
+          <div id="game-proof" hidden>
+            <h4>Fraud proof · two paths to the root</h4>
+            <ul id="pf-rows" class="mono"></ul>
+            <div class="small muted" style="margin-top:4px">root <span class="mono" id="pf-root"></span></div>
+          </div>
+          <canvas id="game-tree" role="img" aria-label="Merkle tree with the two proof paths lighting up"></canvas>
         </div>
       </div>
-      <div class="panel">
-        <div class="row">
-          <div><label for="gens">Generations (1–4096)</label><input id="gens" type="number" min="1" max="4096" value="1024"></div>
-          <div><label for="cheat">Demo lie at generation (0 = honest)</label><input id="cheat" type="number" min="0" max="4096" value="0"></div>
-        </div>
-        <div class="row">
-          <div><label for="window">Challenge window (blocks, 30–200000)</label><input id="window" type="number" min="30" max="200000" value="100"></div>
-          <div><label for="bond">Bond (GNOT, at least 1)</label><input id="bond" type="number" min="1" step="0.000001" value="1"></div>
-        </div>
-        <label for="uri">Public URL where you will publish the trace file</label>
-        <input id="uri" type="text" placeholder="https://raw.githubusercontent.com/<you>/<repo>/main/trace.json">
-        <div class="row">
-          <div><label for="keyname">gnokey key name</label><input id="keyname" type="text" value="mykey"></div>
-          <div><label for="boards">Trace file</label><select id="boards"><option value="1">With boards (visual diff)</option><option value="0">Leaf hashes only</option></select></div>
-        </div>
-        <div class="actions"><button class="btn primary" id="compute">Compute trace</button><button class="btn" id="demo-lie">Try the demo lie (gen 617)</button></div>
+      <div class="bar">
+        <p id="game-status"></p>
+        <button id="game-btn" class="cta go">Start</button>
+        <button id="game-alt" class="ghost" hidden>Try an honest claim</button>
+      </div>
+      <div id="game-verdict" class="verdict" hidden><strong id="v-title"></strong><span id="v-sub"></span><div id="v-hashes">computed <b class="green" id="v-computed"></b> ≠ claimed <b class="red" id="v-claimed"></b></div></div>
+      <canvas id="game-fx" aria-hidden="true"></canvas>
+    </div>
+  </div>
+</section>
+
+<section class="band prob" id="why" aria-labelledby="why-title">
+  <div class="in pgrid">
+    <div>
+      <h2 id="why-title">Running it all on-chain doesn't fit. Checking one step does.</h2>
+      <p class="lede">Contracts can't afford long computations, and off-chain results normally have to be trusted. Falsis is optimistic: a result stands unless someone proves a single transition wrong, and that proof is tiny.</p>
+      <div class="big">1 / 1,024</div>
+      <p class="muted">of the work runs on-chain, and only when someone lies.</p>
+    </div>
+    <div class="gas" aria-label="Gas measured on Onyx testnet, median of three runs">
+      <div class="row"><div class="lab"><span><code>Bench(1024)</code> · every generation on-chain</span><b class="red">out of gas</b></div><div class="track"><div class="fill over"></div></div></div>
+      <div class="row"><div class="lab"><span><code>Bench(64)</code> · 64 generations on-chain</span><b>201.7M</b></div><div class="track"><div class="fill" style="width:6.72%"></div></div></div>
+      <div class="row"><div class="lab"><span><code>Challenge</code> · one step and two paths</span><b class="green">45.8M</b></div><div class="track"><div class="fill" style="width:1.53%;background:var(--green)"></div></div></div>
+      <div class="row"><div class="lab"><span><code>Challenge</code> · leaf hash only</span><b class="green">34.1M</b></div><div class="track"><div class="fill" style="width:1.14%;background:var(--green)"></div></div></div>
+      <p class="small muted">Gas used on Onyx (onyx-1), median of three runs. Full track = the 3,000M block gas limit. Transaction hashes are in the repository.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="how" aria-labelledby="how-title">
+  <div class="in">
+    <h2 id="how-title">How it works</h2>
+    <p class="lede">Three small packages on Gno.land. The Life engine and the Merkle trace are pure and importable by any realm.</p>
+    <div class="steps4">
+      <div class="step"><canvas class="mini" data-kind="claim" aria-hidden="true"></canvas><span class="fn">OpenClaim</span><h3>Claim</h3><p>Seed, final board, the root of all 1,025 generations, two endpoint proofs and a bond. Both ends are bound to the root, so neither can be swapped later.</p></div>
+      <div class="step"><canvas class="mini" data-kind="watch" aria-hidden="true"></canvas><span class="fn">falsis watch</span><h3>Watch</h3><p>The proposer publishes the trace. Any watcher recomputes it with the same 64×64 torus rules (B3/S23) and compares leaf by leaf.</p></div>
+      <div class="step"><canvas class="mini" data-kind="prove" aria-hidden="true"></canvas><span class="fn">Challenge</span><h3>Prove</h3><p>At the first wrong generation: board g−1, the claimed leaf g and two 11-hash paths. The realm checks both and runs <code>Step</code> once.</p></div>
+      <div class="step"><canvas class="mini" data-kind="settle" aria-hidden="true"></canvas><span class="fn">Finalize</span><h3>Settle</h3><p>A proven lie is slashed and the bond goes to the challenger. Without a valid proof before the deadline, anyone returns it to the proposer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band prob" id="proof" aria-labelledby="proof-title">
+  <div class="in">
+    <h2 id="proof-title">Measured on a live chain, not promised</h2>
+    <p class="lede">Every number below comes from real transactions on Onyx testnet, with hashes in the repository. The same packages are published on mainnet and awaiting package approval.</p>
+    <div class="ev">
+      <div><b>9</b><span>claims opened on Onyx</span></div>
+      <div><b class="r">6</b><span>lies slashed at generation 617, full board and hash only</span></div>
+      <div><b class="g">3</b><span>honest claims finalized by a third party, bond refunded</span></div>
+      <div><b class="a">+0.856</b><span>GNOT challenger net on one slash, after gas and storage</span></div>
+    </div>
+    <ul class="assume">
+      <li><b>Data availability.</b> The trace must be public; the root alone does not make it so.</li>
+      <li><b>One honest watcher</b> must be online before the deadline.</li>
+      <li><b>Front-running.</b> A copied proof that lands first wins; commit-reveal is on the roadmap.</li>
+      <li><b>Cost.</b> Opening a claim costs about 1.2 GNOT in gas and storage on top of the bond.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="band console" id="console" aria-labelledby="console-title">
+  <div class="in">
+    <div class="chead">
+      <div><h2 id="console-title" style="margin:0">Console</h2><p class="muted" style="margin:6px 0 0">The real thing: read the arena realm live, create a claim, watch one. Commands are printed for <code>gnokey</code>; this page never asks for keys.</p></div>
+      <div>
+        <div class="seg" role="group" aria-label="Network"><button id="net-testnet" aria-pressed="true">Onyx testnet</button><button id="net-mainnet" aria-pressed="false">Mainnet</button></div>
+        <div class="small" style="margin-top:6px;text-align:right"><span id="rpc-dot" class="dot"></span><span id="rpc-text">connecting…</span></div>
       </div>
     </div>
-    <div id="create-out" hidden>
-      <h2>Result</h2>
+    <nav class="tabs" role="tablist" aria-label="Console">
+      <button role="tab" id="tab-arena" aria-controls="arena" aria-selected="true">Live arena</button>
+      <button role="tab" id="tab-create" aria-controls="create" aria-selected="false">Create claim</button>
+      <button role="tab" id="tab-watch" aria-controls="watch" aria-selected="false">Watch &amp; challenge</button>
+    </nav>
+    <div id="net-banner"></div>
+
+    <section id="arena" role="tabpanel" aria-labelledby="tab-arena">
+      <div id="arena-home">
+        <div class="cards" id="stats"></div>
+        <div class="tw"><table><thead><tr><th>#</th><th>Status</th><th>Generations</th><th>Deadline</th><th>Root</th></tr></thead><tbody id="claims"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody></table></div>
+        <p class="small muted" id="realm-link" style="overflow-wrap:anywhere;margin-top:8px"></p>
+      </div>
+      <div id="arena-claim" hidden>
+        <div class="actions" style="margin:0 0 12px"><button class="btn" id="back">← All claims</button><button class="btn" id="claim-watch">Watch this claim</button><a class="btn" id="claim-gnoweb" target="_blank" rel="noopener">Open in gnoweb ↗</a></div>
+        <div id="claim-body" class="md"></div>
+      </div>
+    </section>
+
+    <section id="create" role="tabpanel" aria-labelledby="tab-create" hidden>
       <div class="grid2">
         <div class="panel">
-          <figure><canvas id="play-canvas" class="board" width="384" height="384" aria-label="Simulation playback"></canvas>
-          <figcaption><span class="tag">LOCAL DEMO</span> generation <span id="play-gen">0</span> · <span id="play-pop">0</span> cells</figcaption></figure>
-          <input id="play-range" type="range" min="0" value="0" aria-label="Generation" style="width:100%;max-width:384px">
-          <div class="actions"><button class="btn" id="play-btn">Play</button></div>
+          <figure><canvas id="seed-canvas" class="board" width="384" height="384" aria-label="Seed board, 64 by 64. Click or drag to toggle cells."></canvas>
+          <figcaption>Seed · <span id="seed-pop">0</span> live cells · click or drag to toggle cells</figcaption></figure>
+          <div class="row"><div><label for="preset">Preset</label><select id="preset"></select></div><div style="flex:0 0 auto"><button class="btn" id="seed-clear">Clear</button></div></div>
         </div>
         <div class="panel">
-          <p><b>Root</b><br><span class="mono" id="out-root"></span></p>
-          <p class="small muted" id="out-summary"></p>
-          <div id="out-lie"></div>
-          <div class="actions"><button class="btn" id="dl-trace">Download trace file</button></div>
-          <h3>OpenClaim command</h3>
-          <p class="small muted">Publish the trace file at the URL first: watchers need it, or nobody can challenge.</p>
-          <pre class="cmd" id="open-cmd"></pre>
-          <div class="actions"><button class="btn" data-copy="open-cmd">Copy command</button></div>
+          <div class="row">
+            <div><label for="gens">Generations (1–4096)</label><input id="gens" type="number" min="1" max="4096" value="1024"></div>
+            <div><label for="cheat">Demo lie at generation (0 = honest)</label><input id="cheat" type="number" min="0" max="4096" value="0"></div>
+          </div>
+          <div class="row">
+            <div><label for="window">Challenge window (blocks, 30–200000)</label><input id="window" type="number" min="30" max="200000" value="100"></div>
+            <div><label for="bond">Bond (GNOT, at least 1)</label><input id="bond" type="number" min="1" step="0.000001" value="1"></div>
+          </div>
+          <label for="uri">Public URL where you will publish the trace file</label>
+          <input id="uri" type="text" placeholder="https://raw.githubusercontent.com/you/repo/main/trace.json">
+          <div class="row">
+            <div><label for="keyname">gnokey key name</label><input id="keyname" type="text" value="mykey"></div>
+            <div><label for="boards">Trace file</label><select id="boards"><option value="1">With boards (visual diff)</option><option value="0">Leaf hashes only</option></select></div>
+          </div>
+          <div class="actions"><button class="btn primary" id="compute">Compute trace</button><button class="btn" id="demo-lie">Try the demo lie (gen 617)</button></div>
         </div>
       </div>
-    </div>
-  </section>
-
-  <section id="watch" role="tabpanel" aria-labelledby="tab-watch" hidden>
-    <h1>Watch &amp; challenge</h1>
-    <p class="muted">Recompute a claim's trace in your browser. The watcher checks the trace against the claim on-chain first and fails closed: no command is offered for a claim it cannot verify or that is no longer open.</p>
-    <div class="panel">
-      <div class="row">
-        <div><label for="w-claim">Claim #</label><input id="w-claim" type="number" min="1" value="1"></div>
-        <div style="flex:2 1 280px"><label for="w-url">Trace URL (filled from the claim)</label><input id="w-url" type="text"></div>
-        <div><label for="w-key">gnokey key name</label><input id="w-key" type="text" value="mykey"></div>
+      <div id="create-out" hidden>
+        <h3 style="margin-top:24px">Result</h3>
+        <div class="grid2">
+          <div class="panel">
+            <figure><canvas id="play-canvas" class="board" width="384" height="384" aria-label="Simulation playback"></canvas>
+            <figcaption><span class="tag">LOCAL DEMO</span> generation <span id="play-gen">0</span> · <span id="play-pop">0</span> cells</figcaption></figure>
+            <input id="play-range" type="range" min="0" value="0" aria-label="Generation" style="width:100%;max-width:384px">
+            <div class="actions"><button class="btn" id="play-btn">Play</button></div>
+          </div>
+          <div class="panel">
+            <p><b>Root</b><br><span class="mono" id="out-root"></span></p>
+            <p class="small muted" id="out-summary"></p>
+            <div id="out-lie"></div>
+            <div class="actions"><button class="btn" id="dl-trace">Download trace file</button></div>
+            <h3 style="margin-top:16px">OpenClaim command</h3>
+            <p class="small muted">Publish the trace file at the URL first: watchers need it, or nobody can challenge.</p>
+            <pre class="cmd" id="open-cmd"></pre>
+            <div class="actions"><button class="btn" data-copy="open-cmd">Copy command</button></div>
+          </div>
+        </div>
       </div>
-      <div class="row"><div><label for="w-file">…or a local trace file</label><input id="w-file" type="file" accept="application/json,.json"></div></div>
-      <div class="actions"><button class="btn primary" id="w-run">Verify and recompute</button></div>
-    </div>
-    <ul class="steps" id="w-steps"></ul>
-    <div id="w-out"></div>
-  </section>
+    </section>
 
-  <section id="how" role="tabpanel" aria-labelledby="tab-how" hidden>
-    <h1>How it works</h1>
-    <div class="grid2">
-      <div class="panel"><h3>1 · Claim</h3><p>A proposer runs Conway's Game of Life (64×64 torus, B3/S23) off-chain, hashes every generation into a Merkle tree, and calls <code>OpenClaim</code> with the seed, the final board, the root, two membership proofs and a GNOT bond. Both ends are checked against the root, so neither can be swapped later.</p></div>
-      <div class="panel"><h3>2 · Watch</h3><p>The proposer publishes the leaf hashes. Any watcher recomputes the trace with the same engine and compares leaf by leaf. This page does it in your browser with the same rules as the realm (checked byte for byte against the Go CLI).</p></div>
-      <div class="panel"><h3>3 · Challenge</h3><p>At the first wrong generation <i>g</i>, the watcher sends board <i>g−1</i>, the claimed leaf <i>g</i> and two Merkle paths. The realm verifies both paths and runs <code>Step</code> once. If the result differs, the claim is slashed and the bond goes to the challenger.</p></div>
-      <div class="panel"><h3>4 · Finalize</h3><p>If no valid proof arrives before the deadline, anyone can call <code>Finalize</code>, and the bond always returns to the proposer. A final claim means "no valid proof arrived in time", not "the whole trace was proven".</p></div>
-    </div>
-    <h2>Security assumptions</h2>
-    <ul>
-      <li><b>Data availability:</b> the trace must be publicly available. The root alone does not make it so.</li>
-      <li><b>An honest watcher:</b> at least one watcher must be online before the deadline.</li>
-      <li><b>Front-running:</b> a copied proof that lands first wins the bond (commit-reveal is on the roadmap).</li>
-      <li>SHA-256, Gno consensus and the realm's correctness. Falsis is optimistic, not trustless on its own.</li>
-    </ul>
-    <p class="muted small">Measured on Onyx: one <code>Challenge</code> costs about 46M gas, while <code>Bench(1024)</code> (all 1,024 generations on-chain) runs out of gas at the 3 billion block limit. Details in the repository.</p>
-  </section>
+    <section id="watch" role="tabpanel" aria-labelledby="tab-watch" hidden>
+      <div class="panel">
+        <div class="row">
+          <div><label for="w-claim">Claim #</label><input id="w-claim" type="number" min="1" value="2"></div>
+          <div style="flex:2 1 280px"><label for="w-url">Trace URL (filled from the claim)</label><input id="w-url" type="text"></div>
+          <div><label for="w-key">gnokey key name</label><input id="w-key" type="text" value="mykey"></div>
+        </div>
+        <div class="row"><div><label for="w-file">…or a local trace file</label><input id="w-file" type="file" accept="application/json,.json"></div></div>
+        <div class="actions"><button class="btn primary" id="w-run">Verify and recompute</button></div>
+      </div>
+      <ul class="steps" id="w-steps"></ul>
+      <div id="w-out"></div>
+    </section>
+  </div>
+</section>
 </main>
 
-<footer><div class="wrap">Falsis · Apache-2.0 · <a href="https://github.com/karagozemin/Falsis">github.com/karagozemin/Falsis</a> · Experimental software: use small amounts. This page never asks for keys; it only prints commands for you to review.</div></footer>
+<footer class="band" style="padding-block:28px">
+  <div class="in" style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <span>Falsis · Apache-2.0 · <a href="https://github.com/karagozemin/Falsis">github.com/karagozemin/Falsis</a></span>
+    <span>Experimental software: use small amounts.</span>
+  </div>
+</footer>
+<div id="g-coin" hidden></div>
 
 <script src="falsis-core.js"></script>
 <script src="presets.js"></script>
+<script>
+{
+  const c = document.getElementById("logo").getContext("2d");
+  c.fillStyle = "#120e0b"; c.fillRect(0, 0, 7, 7); c.fillStyle = "#f2b544";
+  [[1, 2], [2, 3], [3, 1], [3, 2], [3, 3]].forEach(([y, x]) => c.fillRect(x + 1, y + 1, 1, 1));
+}
+</script>
+<script src="story.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
