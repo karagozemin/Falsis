@@ -52,25 +52,25 @@ func ugnotOf(addr address) int64 {
 	return 0
 }
 
-func gopen(t gtrace, gens int, who address, bond int64, window int64) int {
+func gopen(cur realm, t gtrace, gens int, who address, bond int64, window int64) int {
 	coins := chain.NewCoins(chain.NewCoin("ugnot", bond))
 	// The VM credits a MsgCall's -send to the realm; in tests we do it by hand.
 	testing.IssueCoins(chain.PackageAddress(arenaPath), coins)
 	testing.SetOriginSend(coins)
 	testing.SetRealm(testing.NewUserRealm(who))
-	return OpenClaim(cross, t.boards[0].Hex(), t.boards[gens].Hex(), gens, t.root.Hex(),
+	return OpenClaim(cross(cur), t.boards[0].Hex(), t.boards[gens].Hex(), gens, t.root.Hex(),
 		t.path(0), t.path(gens), window, "https://example.org/trace.json")
 }
 
 var gseed = life.Parse(28, 28, []string{".##", "##.", ".#."})
 
-func TestGnoVMCheaterIsSlashed(t *testing.T) {
+func TestGnoVMCheaterIsSlashed(cur realm, t *testing.T) {
 	mallory := chain.PackageAddress("test/mallory")
 	bob := chain.PackageAddress("test/bob")
 	gens, cheat := 64, 37
 	lie := gbuild(gseed, gens, cheat)
 
-	id := gopen(lie, gens, mallory, 1000000, 50)
+	id := gopen(cur, lie, gens, mallory, 1000000, 50)
 	if ClaimStatus(id) != "open" {
 		t.Fatal("claim must be open")
 	}
@@ -78,7 +78,7 @@ func TestGnoVMCheaterIsSlashed(t *testing.T) {
 	before := ugnotOf(bob)
 	testing.SetOriginSend(nil)
 	testing.SetRealm(testing.NewUserRealm(bob))
-	Challenge(cross, id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.boards[cheat].Hex(), lie.path(cheat))
+	Challenge(cross(cur), id, cheat, lie.boards[cheat-1].Hex(), lie.path(cheat-1), lie.boards[cheat].Hex(), lie.path(cheat))
 
 	if ClaimStatus(id) != "slashed" {
 		t.Fatal("claim must be slashed")
@@ -91,19 +91,19 @@ func TestGnoVMCheaterIsSlashed(t *testing.T) {
 	}
 }
 
-func TestGnoVMHonestClaimFinalizes(t *testing.T) {
+func TestGnoVMHonestClaimFinalizes(cur realm, t *testing.T) {
 	alice := chain.PackageAddress("test/alice")
 	carol := chain.PackageAddress("test/carol")
 	gens := 64
 	x := gbuild(gseed, gens, 0)
 
-	id := gopen(x, gens, alice, 1500000, 30)
+	id := gopen(cur, x, gens, alice, 1500000, 30)
 	testing.SkipHeights(31)
 
 	before := ugnotOf(alice)
 	testing.SetOriginSend(nil)
 	testing.SetRealm(testing.NewUserRealm(carol))
-	Finalize(cross, id) // anyone may finalize; the bond goes to the proposer
+	Finalize(cross(cur), id) // anyone may finalize; the bond goes to the proposer
 
 	if ClaimStatus(id) != "final" {
 		t.Fatal("claim must be final")

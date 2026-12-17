@@ -1,0 +1,104 @@
+# gno test (GnoVM) — 2026-12-17T21:18Z
+# gno commit: b7190c08ceaa1c055993174bc11a5de78495bf35 (Thu Dec 17 15:43:07 2026 +0100)
+# go: go version go1.25.9 darwin/arm64
+
+gno test under namespace falsistest
+=== RUN   TestRenderHomeEmpty
+--- PASS: TestRenderHomeEmpty (0.00s)
+--- GAS:  3288090
+=== RUN   TestRenderUnknownClaim
+--- PASS: TestRenderUnknownClaim (0.00s)
+--- GAS:  557630
+=== RUN   TestValidURI
+--- PASS: TestValidURI (0.00s)
+--- GAS:  2058283
+=== RUN   TestGNOTFormat
+--- PASS: TestGNOTFormat (0.00s)
+--- GAS:  546626
+=== RUN   TestStatusNames
+--- PASS: TestStatusNames (0.00s)
+--- GAS:  359488
+=== RUN   TestGnoVMCheaterIsSlashed
+--- PASS: TestGnoVMCheaterIsSlashed (0.11s)
+--- GAS:  400628684
+=== RUN   TestGnoVMHonestClaimFinalizes
+--- PASS: TestGnoVMHonestClaimFinalizes (0.08s)
+--- GAS:  319295794
+ok      ./r/arena 	0.80s
+=== RUN   TestDepth
+--- PASS: TestDepth (0.00s)
+--- GAS:  438813
+=== RUN   TestEveryLeafVerifies
+--- PASS: TestEveryLeafVerifies (0.21s)
+--- GAS:  780898579
+=== RUN   TestLeafBindsGeneration
+--- PASS: TestLeafBindsGeneration (0.02s)
+--- GAS:  90335296
+=== RUN   TestPaddingIsNotAGeneration
+--- PASS: TestPaddingIsNotAGeneration (0.00s)
+--- GAS:  23391808
+=== RUN   TestWrongPathLengthRejected
+--- PASS: TestWrongPathLengthRejected (0.01s)
+--- GAS:  44943871
+=== RUN   TestEndpoints
+--- PASS: TestEndpoints (0.08s)
+--- GAS:  291932445
+=== RUN   TestHonestTraceCannotBeSlashed
+--- PASS: TestHonestTraceCannotBeSlashed (0.13s)
+--- GAS:  524731399
+=== RUN   TestCheatIsCaughtAtTheExactGeneration
+--- PASS: TestCheatIsCaughtAtTheExactGeneration (1.16s)
+--- GAS:  4913921583
+=== RUN   TestGarbageLeafIsProvableFraud
+--- PASS: TestGarbageLeafIsProvableFraud (0.01s)
+--- GAS:  79021252
+=== RUN   TestForgedPreviousBoardRejected
+--- PASS: TestForgedPreviousBoardRejected (0.01s)
+--- GAS:  73287096
+=== RUN   TestPathEncodingRoundTrip
+--- PASS: TestPathEncodingRoundTrip (0.11s)
+--- GAS:  432997725
+=== RUN   TestMaxGenerations
+--- PASS: TestMaxGenerations (0.00s)
+--- GAS:  357341
+ok      ./p/trace 	2.32s
+=== RUN   TestStepMatchesNaiveReference
+--- PASS: TestStepMatchesNaiveReference (42.67s)
+--- GAS:  154984546812
+=== RUN   TestBlockIsStill
+--- PASS: TestBlockIsStill (0.00s)
+--- GAS:  3455391
+=== RUN   TestBlinkerHasPeriodTwo
+--- PASS: TestBlinkerHasPeriodTwo (0.00s)
+--- GAS:  6570574
+=== RUN   TestGliderTravelsAndWraps
+--- PASS: TestGliderTravelsAndWraps (0.38s)
+--- GAS:  1511841518
+=== RUN   TestBlinkerAcrossTheEdge
+--- PASS: TestBlinkerAcrossTheEdge (0.00s)
+--- GAS:  9462394
+=== RUN   TestExtinction
+--- PASS: TestExtinction (0.00s)
+--- GAS:  9523262
+=== RUN   TestOvercrowding
+--- PASS: TestOvercrowding (0.00s)
+--- GAS:  6531326
+=== RUN   TestSerializationRoundTrip
+--- PASS: TestSerializationRoundTrip (0.00s)
+--- GAS:  16734884
+=== RUN   TestCanonicalLayout
+--- PASS: TestCanonicalLayout (0.00s)
+--- GAS:  2854775
+=== RUN   TestBadInputs
+--- PASS: TestBadInputs (0.00s)
+--- GAS:  1508597
+=== RUN   TestPopulation
+--- PASS: TestPopulation (0.00s)
+--- GAS:  1317947
+=== RUN   TestBase64
+--- PASS: TestBase64 (0.00s)
+--- GAS:  559957
+=== RUN   TestDiffSVGMarksDisagreement
+--- PASS: TestDiffSVGMarksDisagreement (0.00s)
+--- GAS:  7965947
+ok      ./p/life 	43.60s
