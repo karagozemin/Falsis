@@ -1,6 +1,6 @@
 # Demo video script (90–120 s, English)
 
-Record on **Onyx** and keep the network label visible; mainnet is awaiting package approval. Use only your own demo wallets. The lie is deliberate demo data.
+Record on **Onyx** (where the demo claims live) and keep the network label visible; mainnet is live with the same packages. Use only your own demo wallets. The lie is deliberate demo data.
 
 Tabs to open beforehand:
 
@@ -17,7 +17,7 @@ Tabs to open beforehand:
 | 28–45 s | Watch tab for claim 2: checklist turns green, then "Fraud at generation 617" | "A watcher recomputes independently, checks the trace against the claim on-chain, and finds the first invalid transition." |
 | 45–65 s | Terminal: `falsis watch … -claim 2` output and the Challenge tx in `onyx.md` | "Gno verifies two Merkle paths and recomputes just one generation: about 46 million gas. All 1,024 generations do not even fit in a block." |
 | 65–85 s | Claim #2 page: "Fraud proven at generation 617", circled cell, bond paid to the challenger | "The wrong claim is rejected and the bond is paid to the challenger. An honest claim simply finalizes and the bond comes back." |
-| 85–105 s | README: gas table, assumptions; mainnet status banner | "Security assumes available trace data and an honest watcher. Everything is open source and measured; mainnet packages are published and awaiting approval." |
+| 85–105 s | README: gas table, assumptions; mainnet status banner | "Security assumes available trace data and an honest watcher. Everything is open source and measured; the same packages are live on mainnet." |
 
 To show a brand-new live challenge instead of claim #2:
 

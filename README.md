@@ -58,9 +58,9 @@ Falsis is deployed on **Gno.land mainnet (`gnoland-1`)** and **Onyx testnet (`on
 |---|---|---|---|
 | Life engine | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life` | ✅ live | ✅ live |
 | Merkle trace | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace` | ✅ live | ✅ live |
-| Arena realm | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` | ✅ live | ⏳ published, in the package-approver queue |
+| Arena realm | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` | ✅ live | ✅ live |
 
-Mainnet runs an `inert` code policy: a published package becomes callable once a Gno package approver enables it. The packages have no `init()` and nothing that depends on the enable height, so they behave the same whenever that happens. Check it yourself:
+All three mainnet packages were enabled by the Gno package approvers on 2026-12-18. Every on-chain `.gno` file was read back with `vm/qfile` and is byte-identical to this repository's build. Check the status yourself:
 
 ```bash
 gnokey query vm/qpkgmeta_json -remote https://rpc.gno.land:443 \
@@ -295,7 +295,7 @@ Every functional requirement of the product requirements document (v1.1), with i
 | FR-07 | Watcher checks root, seed, gens, status, deadline; fail-closed | ✅ | `falsis watch`; web app *Verify* |
 | FR-08 | Trace host reachable and the file matches the root | ✅ | `demo/*.json` on GitHub raw, roots verified |
 | FR-09 | Render: SVG boards, diff, hash-only explanation, truncated-diff label | ✅ | on-chain claim pages; 128-cell diff test |
-| FR-10 | Deployment: three packages live, right chain, right source | ✅ Onyx · ⏳ mainnet arena | `onyx-deploy.log` with source check; mainnet life and trace live |
+| FR-10 | Deployment: three packages live, right chain, right source | ✅ | all three live on Onyx and mainnet; on-chain source byte-identical ([mainnet.md](docs/deployments/mainnet.md)) |
 | FR-11 | Script error handling: a failed simulation exits non-zero; `unknown` never publishes | ✅ | `test_deploy.sh` against a fake `gnokey` |
 | FR-12 | Storage-deposit cap and testnet default | ✅ | `-max-deposit` on the bench transactions; CLI defaults to testnet |
 | FR-13 | Benchmarks: 64/1,024 `Bench`, `Challenge`, real fee and deposit table | ✅ | three-run medians above |

@@ -10,21 +10,29 @@ Network `gnoland-1`, RPC `https://rpc.gno.land:443`. Recorded 2026-12-17 (UTC).
 | Deployer | `g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz` |
 | Source | commit `ef96ade` of https://github.com/karagozemin/Falsis, `YOURADDR` replaced by the deployer address, `*_test.gno` removed (what `scripts/deploy.sh` builds) |
 
-## Status: submitted, awaiting package approval
+## Status: live
 
-Mainnet runs the `inert` code submission policy (`params/vm:p:code_submission_policy`). `addpkg` stores a package without running it; it becomes callable only after an address in `params/vm:p:pkg_approvers` sends `enablepkg`. All three packages are stored and **inert**. Approval has been requested from the Gno team.
+Mainnet runs the `inert` code submission policy (`params/vm:p:code_submission_policy`). `addpkg` stores a package without running it, and it becomes callable once an address in `params/vm:p:pkg_approvers` sends `enablepkg`. All three packages were published on 2026-12-17 and enabled by the Gno package approvers; the arena became `live` on 2026-12-18 at about 01:50 UTC.
 
-**Until they are enabled, the realm cannot be called and the page does not render.** The same source is live and fully demonstrated on Onyx: see [`onyx.md`](onyx.md).
+Source check after activation (2026-12-18): every `.gno` file listed on chain by `vm/qfile` was read back and compared with the local build (`YOURADDR` replaced, `*_test.gno` removed). All six files are byte-identical, and there are no extra files on chain.
+
+| Package | Files on chain | Source |
+|---|---|---|
+| `p/…/falsis/life` | `codec.gno`, `life.gno`, `svg.gno`, `gnomod.toml` | identical |
+| `p/…/falsis/trace` | `trace.gno`, `gnomod.toml` | identical |
+| `r/…/falsis/arena` | `arena.gno`, `render.gno`, `gnomod.toml` | identical |
+
+The realm answers `ClaimCount()` and renders its home page at https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena.
 
 | Package | Block | Gas used | Tx hash | Status |
 |---|---|---|---|---|
-| `p/…/falsis/life` | 2356579 | 16,663,311 | `x9AJqL+Zu97s1e4ontmJR6vaj17b7VzmoFmExxoYukY=` | inert |
-| `p/…/falsis/trace` | 2356759 | 11,395,957 | `r1tQuVXEFU01SGVw/k2tqGeeQ+OG3HaHyO6xWg/V0p8=` | inert |
-| `r/…/falsis/arena` | 2356760 | 26,806,032 | `t79d/+PQT3GCgEH5YGHqUK8mLEPFJwu5seauZ1jVbyQ=` | inert |
+| `p/…/falsis/life` | 2356579 | 16,663,311 | `x9AJqL+Zu97s1e4ontmJR6vaj17b7VzmoFmExxoYukY=` | live |
+| `p/…/falsis/trace` | 2356759 | 11,395,957 | `r1tQuVXEFU01SGVw/k2tqGeeQ+OG3HaHyO6xWg/V0p8=` | live |
+| `r/…/falsis/arena` | 2356760 | 26,806,032 | `t79d/+PQT3GCgEH5YGHqUK8mLEPFJwu5seauZ1jVbyQ=` | live |
 
 Before publishing, all three passed `SIMULATE=1` on mainnet (gas 16.7M, 11.4M, 26.8M) and every target path was `absent`.
 
-The packages have no `init()` and no state that depends on the enable height, so enabling them later changes nothing in how they behave.
+The packages have no `init()` and no state that depends on the enable height, so enabling them later changed nothing in how they behave.
 
 Check the status yourself:
 
