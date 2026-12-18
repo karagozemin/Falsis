@@ -382,7 +382,7 @@ A static site with no build step, no framework and no dependencies.
 flowchart TB
     subgraph Browser
         UI["index.html<br/>Hunt · Chain · How it works"]
-        HU["hunt.js<br/>practice arena, simulated chain"]
+        HU["hunt.js<br/>live claims, real Challenge"]
         AP["app.js<br/>live realm console"]
         CO["falsis-core.js<br/>SHA-256 · Life · Merkle · trace check"]
         PS["presets.js<br/>seed patterns"]
@@ -392,6 +392,7 @@ flowchart TB
     GH[("Trace files<br/>raw.githubusercontent.com")]
     UI --> HU & AP
     HU --> CO
+    HU -- "reads and signs through app.js" --> AP
     AP --> CO
     CO --> PS
     AP -- "abci_query: vm/qeval, vm/qrender, vm/qpkgmeta_json" --> RPC
@@ -402,7 +403,7 @@ flowchart TB
 
 | View | Talks to a chain? | What happens |
 |---|---|---|
-| **Hunt** | no | Simulated proposers post claims. You scan (real hashing of 1,025 generations), tap the wrong cell, build the proof and get paid in practice GNOT. The payout uses the measured Onyx cost. |
+| **Hunt** | yes | Reads the realm's latest claims on the selected network, downloads each claim's published trace and checks it against `ClaimInfo`. You scan (1,025 generations hashed in the browser), tap the wrong cell, build the proof and sign a real `Challenge` (or `Finalize` for an honest claim past its window) in Adena on that network. The payout is the wallet's real balance change. |
 | **Chain** | yes | Lists claims and counters, renders boards, creates traces in the browser, verifies a claim's published trace against `ClaimInfo` and finds the first bad generation. Signing goes through Adena; a copyable `gnokey` command is the fallback. |
 | **How it works** | no | Protocol, measured gas, assumptions. |
 

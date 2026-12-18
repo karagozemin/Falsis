@@ -150,7 +150,9 @@
     banner(); refreshStatus(); saveHash();
     if (!keepView) state.claimView = null;
     loadArena();
+    netL.forEach((f) => { try { f(net); } catch (e) { /* listener */ } });
   }
+  const netL = [], walletL = [];
 
   // ---------- arena ----------
   function badge(info) {
@@ -481,6 +483,7 @@
     const b = $("wallet-btn");
     if (W.addr) { b.textContent = W.addr.slice(0, 6) + "…" + W.addr.slice(-4); b.classList.add("on"); b.title = W.addr; }
     else { b.textContent = adena() ? "Connect Adena" : "Install Adena"; b.classList.remove("on"); }
+    walletL.forEach((f) => { try { f(W.addr); } catch (e) { /* listener */ } });
   }
   async function ensureNet() {
     const a = adena(), n = NETS[state.net];
@@ -505,14 +508,22 @@
     try { a.On("changedAccount", (x) => { W.addr = typeof x === "string" ? x : null; paintWallet(); }); } catch (e) { /* older Adena */ }
   }
   function txbox(html, cls) { const t = $("txbox"); t.className = "txbox " + (cls || ""); t.innerHTML = html; t.hidden = false; }
+  // send signs one realm call on the selected network and resolves with Adena's result data.
+  async function send(call) {
+    if (!W.addr) await connect(); else await ensureNet();
+    const msg = { type: "/vm.m_call", value: { caller: W.addr, send: call.send || "", pkg_path: PKG, func: call.fn, args: call.args } };
+    const r = await adena().DoContract({ messages: [msg], gasFee: call.fee, gasWanted: call.gas, memo: "falsis" });
+    if (!r || r.status !== "success") throw new Error((r && (r.message || r.type)) || "transaction rejected");
+    return r.data || {};
+  }
+  async function balance(addr, net) {
+    const out = await abci("bank/balances/" + addr, "", net);
+    const m = String(out).match(/(\d+)ugnot/); return m ? +m[1] : 0;
+  }
   async function sign(call, onDone) {
     try {
       txbox("<b>Confirm in Adena…</b><br><span class=\"mono\">" + esc(call.fn) + "(" + esc(call.args.length > 2 ? call.args[0].slice(0, 12) + "…" : call.args.join(", ")) + ")</span>", "run");
-      if (!W.addr) await connect(); else await ensureNet();
-      const msg = { type: "/vm.m_call", value: { caller: W.addr, send: call.send, pkg_path: PKG, func: call.fn, args: call.args } };
-      const r = await adena().DoContract({ messages: [msg], gasFee: call.fee, gasWanted: call.gas, memo: "falsis" });
-      if (!r || r.status !== "success") throw new Error((r && (r.message || r.type)) || "transaction rejected");
-      const d = r.data || {};
+      const d = await send(call);
       $("txbox").hidden = true;
       const where = (d.height ? "block " + d.height : "confirmed") + (d.hash ? " · tx " + String(d.hash) : "");
       if (call.fn === "Challenge") sheet("win", "Fraud proven", "Claim #" + call.args[0] + " is slashed. Its bond was paid to your wallet.", where);
@@ -587,5 +598,12 @@
     if (p.get("demo") && state.tab === "create") $("demo-lie").click();
     if (p.has("tour")) runTour();
   }
+  // Shared with hunt.js: the Hunt view reads and signs through the same code.
+  window.FalsisChain = {
+    NETS, PKG, ADDR, abci, qeval, qrender, parseInfo, send, balance, connect,
+    net: () => state.net, addr: () => W.addr,
+    onNet: (f) => netL.push(f), onWallet: (f) => walletL.push(f),
+  };
+  document.dispatchEvent(new Event("falsis:chain"));
   init();
 })();

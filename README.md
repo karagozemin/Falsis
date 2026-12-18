@@ -199,7 +199,7 @@ flowchart LR
 Open **https://falsis.vercel.app**. It starts on Onyx testnet; the switch in the top bar moves to mainnet.
 
 0. **Prove it in 30 seconds.** No wallet, no terminal. The tour reads mainnet claim #3, downloads its trace, recomputes 1,024 generations, circles the wrong cell at 617, verifies the fraud proof locally (1,248 bytes instead of re-running everything), and checks that mainnet reached the same verdict.
-1. **Hunt.** This is a practice arena on the real engine, with the same hashes and proofs as the realm. Scan a claim (1,025 generations hashed in your browser), tap the broken cell, hold to build the proof, submit and get paid. Nothing is sent to a chain.
+1. **Hunt.** Live claims from the realm on the network you pick (Onyx or mainnet). Pick an open claim, the browser downloads its published trace and hashes all 1,025 generations, you tap the broken cell, hold to build the proof, and sign a real `Challenge` in Adena on that network. The bond lands in your wallet and the payout shows your actual balance change. Onyx keeps open lying claims with long windows ready to hunt ([traces](app/traces/)).
 2. **Chain → claim #2 → Verify.** The app downloads the claim's published trace, checks it against `ClaimInfo`, and recomputes it. 1,025 leaves light up and stop at **generation 617**, with the wrong cell circled.
 3. **Connect Adena.** Press *Demo lie*, then *Open claim*, to open a real lying claim from a public trace. Then press *Verify* and *Challenge*, and the bond lands in your wallet. Without Adena, every action also shows the equivalent `gnokey` command.
 
