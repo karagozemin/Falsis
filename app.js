@@ -1,5 +1,6 @@
 // Falsis web app: reads the arena realm over JSON-RPC, runs the Life engine and
-// the Merkle trace in the browser, and prints gnokey commands. It never signs.
+// the Merkle trace in the browser, and signs calls through the Adena wallet
+// (or prints the equivalent gnokey command). It never sees a key.
 (function () {
   "use strict";
   const F = window.Falsis;
@@ -9,12 +10,12 @@
     mainnet: { name: "Mainnet", chain: "gnoland-1", rpc: "https://rpc.gno.land", remote: "https://rpc.gno.land:443", web: "https://gno.land" },
     testnet: { name: "Onyx testnet", chain: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land", remote: "https://rpc.onyx.testnets.gno.land:443", web: "https://onyx.testnets.gno.land" },
   };
-  const C = { bg: "#0B0F1A", grid: "#161D30", alive: "#3CF2A6", dim: "#1d6e53", red: "#FF3D7F", green: "#4CC9FF" };
+  const C = { bg: "#0c0c0e", grid: "#18181c", alive: "#e8e8ea", dim: "#4a4a52", red: "#f0525f", green: "#3fb68b" };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const SAFE = /^[A-Za-z0-9._:\/@+-]+$/;
 
-  const state = { net: "testnet", pkgStatus: {}, seed: F.empty(), trace: null, playing: false, claimView: null };
+  const state = { net: "testnet", pkgStatus: {}, seed: F.empty(), trace: null, playing: false, claimView: null, calls: {} };
 
   // ---------- RPC ----------
   async function abci(path, data) {
@@ -114,6 +115,7 @@
   function netCmdHeader() { const n = NETS[state.net]; return "# network: " + state.net + " (" + n.chain + ")\n"; }
   function gnokeyCall(fn, args, opts) {
     const n = NETS[state.net];
+    state.calls[fn] = { fn, args: args.slice(), send: opts.send || "", fee: parseInt(opts.fee, 10), gas: opts.gas };
     let s = netCmdHeader() + "gnokey maketx call \\\n  -pkgpath " + PKG + " -func " + fn + " \\\n";
     args.forEach((a) => (s += "  -args '" + a + "' \\\n"));
     if (opts.send) s += "  -send " + opts.send + " \\\n";
@@ -123,10 +125,13 @@
   }
   async function refreshStatus() {
     const dot = $("rpc-dot"), txt = $("rpc-text");
-    dot.className = "dot wait"; txt.textContent = "connecting…";
+    const net = state.net;
+    if (!dot.classList.contains("ok")) { dot.className = "dot wait"; txt.textContent = "connecting…"; }
     try {
-      const r = await fetch(NETS[state.net].rpc + "/status").then((x) => x.json());
-      dot.className = "dot ok"; txt.textContent = NETS[state.net].chain + " · block " + r.result.sync_info.latest_block_height;
+      const r = await fetch(NETS[net].rpc + "/status").then((x) => x.json());
+      if (net !== state.net) return;
+      const h = r.result.sync_info.latest_block_height;
+      if (txt.dataset.h !== h) { txt.dataset.h = h; dot.className = "dot ok"; txt.innerHTML = esc(NETS[net].chain) + " · block <b class=\"blk\">" + esc(Number(h).toLocaleString("en-US")) + "</b>"; }
     } catch (e) { dot.className = "dot bad"; txt.textContent = "RPC unreachable"; }
   }
   function banner() {
@@ -194,7 +199,15 @@
       const page = await qrender("claim/" + id);
       el.innerHTML = md(page.replace(/\[Back to the arena\]\([^)]*\)\s*$/, ""));
       const uri = (page.match(/\| Published trace \| (\S+) \|/) || [])[1];
-      $("claim-watch").onclick = () => { $("w-claim").value = id; $("w-url").value = uri || ""; selectTab("watch"); };
+      $("claim-watch").onclick = () => { $("w-claim").value = id; $("w-url").value = uri || ""; selectTab("watch"); runWatch(); };
+      const fin = $("claim-final"); fin.hidden = true;
+      try {
+        const info = parseInfo(await qeval("ClaimInfo(" + id + ")"));
+        if (info.status === "open" && info.height > info.deadline) {
+          fin.hidden = false; fin.dataset.claim = id;
+          state.calls.Finalize = { fn: "Finalize", args: [String(id)], send: "", fee: 30000, gas: 15000000 };
+        }
+      } catch (e) { /* the page above is still useful */ }
     } catch (e) { el.innerHTML = '<p class="muted">Could not read claim #' + id + ": " + esc(e.message) + "</p>"; }
   }
 
@@ -215,7 +228,7 @@
     $("demo-lie").onclick = () => {
       $("preset").value = "rpentomino"; setSeed(F.boardFromHex(window.FALSIS_PRESETS.rpentomino));
       $("gens").value = 1024; $("cheat").value = 617; $("window").value = 300; $("bond").value = 1; $("boards").value = "1";
-      if (!$("uri").value.trim()) $("uri").value = "https://raw.githubusercontent.com/<you>/falsis/main/lie.json".replace("<you>", "your-name");
+      $("uri").value = "https://raw.githubusercontent.com/karagozemin/Falsis/main/demo/lie.json"; // identical trace, already public
       compute();
     };
     $("play-range").oninput = () => { stop(); showGen(+$("play-range").value); };
@@ -269,7 +282,7 @@
   // ---------- watch ----------
   function steps() { const ul = $("w-steps"); ul.innerHTML = ""; return (text, cls) => { const li = document.createElement("li"); li.className = cls || "run"; li.textContent = text; ul.appendChild(li); return li; }; }
   async function runWatch() {
-    const add = steps(), out = $("w-out"); out.innerHTML = "";
+    const add = steps(), out = $("w-out"); out.innerHTML = ""; $("w-anim").innerHTML = "";
     const id = +$("w-claim").value, key = $("w-key").value.trim();
     if (!(Number.isInteger(id) && id >= 1)) return add("claim id must be a positive number", "bad");
     if (!SAFE.test(key)) return add("key name contains characters that are unsafe in a shell command", "bad");
@@ -304,6 +317,7 @@
       const open = info.status === "open" && info.height <= info.deadline;
       add(open ? "claim is open for " + (info.deadline - info.height) + " more block(s)" : "claim is " + (info.status === "open" ? "past its deadline" : info.status) + ": it can no longer be challenged (showing the analysis only)", open ? "ok" : "bad");
       add("recomputed all " + res.gens + " generations from the seed", "ok");
+      await leafStrip($("w-anim"), res.gens + 1, res.ok ? -1 : res.firstBad);
 
       if (res.ok) { out.innerHTML = '<div class="verdict ok">All ' + res.gens + " generations check out.</div><p class=\"muted\">Nothing to challenge." + (open ? " If nobody proves fraud before block " + info.deadline + ", anyone can call Finalize." : "") + "</p>"; return; }
       if (res.firstBad === 0) { out.innerHTML = '<div class="verdict bad">Generation 0 differs from the seed.</div>'; return; }
@@ -319,14 +333,119 @@
       if (res.claimed) out.insertAdjacentHTML("beforeend", '<div class="legend"><span><span class="sw" style="background:' + C.red + '"></span>claimed alive, actually dead</span><span><span class="sw" style="background:' + C.green + '"></span>actually alive, claimed dead</span></div>');
       if (open) {
         const cmd = gnokeyCall("Challenge", [String(id), String(g), F.boardHex(res.prev), res.prevPath, res.claimedArg, res.claimedPath], { maxDeposit: "200000ugnot", fee: "120000ugnot", gas: 60000000, key });
-        out.insertAdjacentHTML("beforeend", "<h3>Challenge command</h3><p class=\"small muted\">The realm verifies both Merkle paths and recomputes generation " + g + " once. If you are first, the " + "bond goes to the key that signs.</p><pre class=\"cmd\" id=\"ch-cmd\"></pre><div class=\"actions\"><button class=\"btn\" data-copy=\"ch-cmd\">Copy command</button></div>");
+        out.insertAdjacentHTML("beforeend", "<h3>Challenge command</h3><p class=\"small muted\">The realm verifies both Merkle paths and recomputes generation " + g + " once. If you are first, the " + "bond goes to the key that signs.</p><div class=\"actions\"><button class=\"btn primary\" data-sign=\"Challenge\" data-claim=\"" + id + "\">Challenge with Adena</button><button class=\"btn\" data-copy=\"ch-cmd\">Copy gnokey command</button></div><pre class=\"cmd\" id=\"ch-cmd\"></pre>");
         $("ch-cmd").textContent = cmd;
       }
     } finally { $("w-run").disabled = false; }
   }
 
+  // ---------- leaf strip: every generation lights up as it is checked ----------
+  function leafStrip(box, total, bad) {
+    box.innerHTML = '<div class="stripbox"><div class="striphead"><span>Trace · ' + total.toLocaleString("en-US") + ' leaves</span><span id="strip-c" class="mono">0</span></div><canvas id="strip"></canvas></div>';
+    const cv = $("strip"), cols = Math.min(103, total), rows = Math.ceil(total / cols), d = Math.min(2, window.devicePixelRatio || 1);
+    cv.style.aspectRatio = cols + " / " + rows;
+    const W = Math.round(cv.clientWidth * d), H = Math.round(W * rows / cols); cv.width = W; cv.height = H;
+    const x = cv.getContext("2d"), tw = W / cols, th = H / rows, g = Math.max(1, tw * 0.18);
+    const upto = bad >= 0 ? bad : total;
+    const paint = (n, final) => {
+      x.clearRect(0, 0, W, H);
+      for (let i = 0; i < total; i++) {
+        x.fillStyle = i < n ? C.green : final && i === bad ? C.red : i === bad && final === false ? C.grid : "#202026";
+        x.fillRect((i % cols) * tw + g / 2, Math.floor(i / cols) * th + g / 2, tw - g, th - g);
+      }
+      $("strip-c").textContent = n.toLocaleString("en-US") + " / " + total.toLocaleString("en-US") + (final && bad >= 0 ? " · generation " + bad + " breaks the rules" : final ? " · all valid" : "");
+      $("strip-c").style.color = final ? (bad >= 0 ? C.red : C.green) : "";
+    };
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(upto, true); return Promise.resolve(); }
+    return new Promise((done) => {
+      let n = 0; const stepN = Math.max(1, Math.ceil(upto / 60));
+      const tick = () => { n = Math.min(upto, n + stepN); paint(n, false); if (n < upto) requestAnimationFrame(tick); else { paint(n, true); if (bad >= 0) { box.firstChild.classList.add("hit"); } done(); } };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  // ---------- success sheet ----------
+  function sheet(kind, title, sub, detail) {
+    const el = $("sheet");
+    el.className = "sheet " + kind; $("sh-title").textContent = title; $("sh-sub").textContent = sub; $("sh-detail").textContent = detail || "";
+    el.hidden = false; void el.offsetWidth; el.classList.add("show");
+    if (kind === "win") confetti();
+  }
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const cv = $("confetti"), x = cv.getContext("2d"), d = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = innerWidth * d; cv.height = innerHeight * d; cv.hidden = false;
+    const cols = ["#3fb68b", "#e8e8ea", "#f0525f", "#e0a84a", "#7c9cf5"], ps = [];
+    for (let i = 0; i < 140; i++) ps.push({ x: cv.width / 2, y: cv.height * 0.42, vx: (Math.random() - 0.5) * 24 * d, vy: (-Math.random() * 20 - 6) * d, s: (3 + Math.random() * 5) * d, c: cols[i % cols.length], r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4 });
+    const t0 = performance.now();
+    const go = (t) => {
+      x.clearRect(0, 0, cv.width, cv.height);
+      for (const p of ps) { p.vy += 0.65 * d; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
+      if (t - t0 < 2400) requestAnimationFrame(go); else { x.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+    };
+    requestAnimationFrame(go);
+  }
+
+  // ---------- Adena wallet ----------
+  const W = { addr: null };
+  const adena = () => window.adena;
+  function paintWallet() {
+    const b = $("wallet-btn");
+    if (W.addr) { b.textContent = W.addr.slice(0, 6) + "…" + W.addr.slice(-4); b.classList.add("on"); b.title = W.addr; }
+    else { b.textContent = adena() ? "Connect Adena" : "Install Adena"; b.classList.remove("on"); }
+  }
+  async function ensureNet() {
+    const a = adena(), n = NETS[state.net];
+    const acc = await a.GetAccount();
+    if (acc && acc.data && acc.data.chainId === n.chain) return;
+    let r = await a.SwitchNetwork(n.chain);
+    if (!r || r.status !== "success") {
+      await a.AddNetwork({ chainId: n.chain, chainName: n.name, rpcUrl: n.remote });
+      r = await a.SwitchNetwork(n.chain);
+    }
+    if (!r || r.status !== "success") throw new Error((r && r.message) || "Adena could not switch to " + n.chain);
+  }
+  async function connect() {
+    const a = adena();
+    if (!a) { window.open("https://adena.app", "_blank", "noopener"); throw new Error("Adena is not installed. Install it, reload this page, or use the gnokey command."); }
+    const r = await a.AddEstablish("Falsis");
+    if (r && r.status === "failure" && r.type !== "ALREADY_CONNECTED") throw new Error(r.message || "connection rejected");
+    await ensureNet();
+    const acc = await a.GetAccount();
+    if (!acc || acc.status !== "success") throw new Error((acc && acc.message) || "could not read the Adena account");
+    W.addr = acc.data.address; paintWallet();
+    try { a.On("changedAccount", (x) => { W.addr = typeof x === "string" ? x : null; paintWallet(); }); } catch (e) { /* older Adena */ }
+  }
+  function txbox(html, cls) { const t = $("txbox"); t.className = "txbox " + (cls || ""); t.innerHTML = html; t.hidden = false; }
+  async function sign(call, onDone) {
+    if (state.net === "mainnet" && state.pkgStatus.mainnet !== "live") { txbox("<b>Mainnet is awaiting package approval.</b> Switch to Onyx testnet to sign.", "bad"); return; }
+    try {
+      txbox("<b>Confirm in Adena…</b><br><span class=\"mono\">" + esc(call.fn) + "(" + esc(call.args.length > 2 ? call.args[0].slice(0, 12) + "…" : call.args.join(", ")) + ")</span>", "run");
+      if (!W.addr) await connect(); else await ensureNet();
+      const msg = { type: "/vm.m_call", value: { caller: W.addr, send: call.send, pkg_path: PKG, func: call.fn, args: call.args } };
+      const r = await adena().DoContract({ messages: [msg], gasFee: call.fee, gasWanted: call.gas, memo: "falsis" });
+      if (!r || r.status !== "success") throw new Error((r && (r.message || r.type)) || "transaction rejected");
+      const d = r.data || {};
+      $("txbox").hidden = true;
+      const where = (d.height ? "block " + d.height : "confirmed") + (d.hash ? " · tx " + String(d.hash) : "");
+      if (call.fn === "Challenge") sheet("win", "Fraud proven", "Claim #" + call.args[0] + " is slashed. Its bond was paid to your wallet.", where);
+      else if (call.fn === "OpenClaim") sheet("ok", "Claim is live", "Your bond is locked. Watchers can now verify the trace.", where);
+      else sheet("ok", "Finalized", "Claim #" + call.args[0] + " settled.", where);
+      if (onDone) onDone(d);
+    } catch (e) { txbox("<b>" + esc(call.fn) + " failed.</b> " + esc(e.message || e), "bad"); }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sign]"); if (!b) return;
+    const call = state.calls[b.dataset.sign]; if (!call) return;
+    const id = b.dataset.claim;
+    sign(call, () => {
+      if (call.fn === "OpenClaim") { state.claimView = null; selectTab("arena"); loadArena(); }
+      else { selectTab("arena"); showClaim(+id); }
+    });
+  });
+
   // ---------- tabs, hash, copy ----------
-  const TABS = ["arena", "create", "watch"];
+  const TABS = ["arena", "create", "watch", "docs"];
   function selectTab(name) {
     TABS.forEach((t) => { $("tab-" + t).setAttribute("aria-selected", t === name); $(t).hidden = t !== name; });
     state.tab = name; saveHash();
@@ -352,6 +471,12 @@
     $("w-run").onclick = runWatch;
     $("w-claim").oninput = () => { $("w-url").value = ""; };
     initCreate();
+    paintWallet(); setTimeout(paintWallet, 800); // Adena injects after load
+    $("wallet-btn").onclick = () => connect().catch((e) => txbox(esc(e.message), "bad"));
+    $("txbox").onclick = () => ($("txbox").hidden = true);
+    $("sh-ok").onclick = () => { $("sheet").classList.remove("show"); setTimeout(() => ($("sheet").hidden = true), 200); };
+    setInterval(() => { if (!document.hidden) refreshStatus(); }, 5000); // live block height
+    document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { selectTab(b.dataset.go); if (b.dataset.demo) $("demo-lie").click(); window.scrollTo(0, 0); }));
     state.booting = true;
     const p = new URLSearchParams(location.hash.slice(1));
     const deep = ["net", "tab", "claim", "watch", "demo"].some((k) => p.has(k));
@@ -359,7 +484,6 @@
     if (p.get("claim")) state.claimView = +p.get("claim");
     let net = p.get("net");
     if (!NETS[net]) net = "testnet"; // Onyx by default; mainnet is one click away
-    if (deep) $("console").scrollIntoView();
     await setNet(net, true);
     state.booting = false;
     if (deep) saveHash();
