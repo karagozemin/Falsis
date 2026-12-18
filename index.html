@@ -360,15 +360,15 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
   <div class="lvl" title="Watcher level"><span><b id="lv">Level 1</b><em id="xpn" style="font-style:normal">0 / 100 XP</em></span><i><b id="xpb"></b></i></div>
   <div class="seg topnet" role="group" aria-label="Network"><button id="net-testnet" aria-pressed="true">Onyx testnet</button><button id="net-mainnet" aria-pressed="false">Mainnet</button></div>
   <button class="chip adena" id="wallet-btn" title="Sign real transactions on Onyx or mainnet with Adena">Connect Adena</button>
-  <span class="chip" id="wallet" title="Practice watcher wallet (GNOT)"><span class="coin"></span><span id="bal">10.000</span></span>
+  <span class="chip" id="wallet" title="Connect Adena to see your GNOT on this network"><span class="coin"></span><span id="bal">—</span></span>
   <button class="iconbtn" id="snd" aria-pressed="true" title="Sound" aria-label="Sound"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path id="sndw" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></button>
 </header>
 
 <main class="view" id="view-hunt">
   <div class="hunt">
     <aside class="pane">
-      <div class="ph"><h2>Incoming claims</h2><span class="live">mempool</span></div>
-      <ul id="feed" aria-label="Claims waiting for watchers"></ul>
+      <div class="ph"><h2>Live claims</h2><span class="live" id="feed-net">Onyx</span></div>
+      <ul id="feed" aria-label="Claims on the selected network"></ul>
     </aside>
 
     <section class="pane insp" id="insp" aria-live="polite">
@@ -378,14 +378,14 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
         <h1>Someone is <em>lying</em> about their math. Catch them.</h1>
         <p>Proposers post the result of a 1,024-step computation with a GNOT bond. Running it on-chain would never fit in a block, so nobody checks… except you. Find the one wrong step, prove it with a single on-chain step, and the bond is yours.</p>
         <div class="how">
-          <div><i style="background:rgba(76,201,255,.15);color:var(--sky)">1</i><b>Pick</b><span>a claim from the mempool before its window closes.</span></div>
+          <div><i style="background:rgba(76,201,255,.15);color:var(--sky)">1</i><b>Pick</b><span>an open claim on-chain before its window closes.</span></div>
           <div><i style="background:rgba(60,242,166,.15);color:var(--mint)">2</i><b>Scan</b><span>Recompute all 1,025 generations against the Merkle root.</span></div>
           <div><i style="background:rgba(255,61,127,.15);color:var(--pink)">3</i><b>Spot</b><span>Tap the cell that breaks the rules.</span></div>
-          <div><i style="background:rgba(255,210,63,.15);color:var(--sun)">4</i><b>Slash</b><span>Submit a two-path proof. Take the bond.</span></div>
+          <div><i style="background:rgba(255,210,63,.15);color:var(--sun)">4</i><b>Slash</b><span>Sign the two-path proof in Adena. Take the bond.</span></div>
         </div>
-        <div class="ctas"><button class="cta pink pulse" id="go"><span>Hunt my first liar</span></button><button class="cta" data-tour id="tour-go"><span>Prove it in 30 seconds</span></button></div>
+        <div class="ctas"><button class="cta pink pulse" id="go"><span>Hunt a live claim</span></button><button class="cta" data-tour id="tour-go"><span>Prove it in 30 seconds</span></button></div>
         <p class="small tour-hint">No wallet needed: re-check a real lie slashed on Gno.land mainnet, right in your browser.</p>
-        <p class="small">Practice arena: simulated proposers, real Falsis engine in your browser. Ready for the real thing? <button class="lnk" data-view="chain">Open the Chain view</button>, connect Adena and slash a real lie on Onyx or mainnet.</p>
+        <p class="small" id="live-note">Reading the realm…</p>
       </div>
 
       <div id="work" hidden>
@@ -416,12 +416,12 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
 
     <aside class="side">
       <div class="pane">
-        <div class="ph"><h2>Your watcher</h2><span class="small muted">practice wallet</span></div>
+        <div class="ph"><h2>Your watcher</h2><span class="small muted">your Adena wallet</span></div>
         <div class="stats">
           <div class="stat"><small>Liars slashed</small><b id="s-caught">0</b></div>
           <div class="stat streak" id="s-streak-box"><small>Streak</small><b id="s-streak">0</b></div>
           <div class="stat"><small>Earned</small><b id="s-earn" class="sun">0</b></div>
-          <div class="stat"><small>Got away</small><b id="s-esc" class="pink">0</b></div>
+          <div class="stat"><small>Open now</small><b id="s-esc" class="pink">0</b></div>
         </div>
       </div>
       <div class="pane">

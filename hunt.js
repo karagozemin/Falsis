@@ -1,6 +1,7 @@
-// Falsis liar hunt: a practice arena that runs the real Falsis engine (falsis-core.js).
-// Simulated proposers post claims; the visitor scans, spots the broken cell,
-// builds the two-path proof and "submits" the challenge. Nothing is sent to a chain.
+// Falsis liar hunt: real claims from the arena realm on the selected network.
+// The visitor picks a claim, the browser downloads its published trace and
+// recomputes every generation, the visitor spots the broken cell, builds the
+// two-path proof and signs a real Challenge in Adena. Nothing is simulated.
 (() => {
   "use strict";
   const F = window.Falsis, P = window.FALSIS_PRESETS;
@@ -9,7 +10,6 @@
   const sleep = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const rnd = (n) => Math.floor(Math.random() * n);
-  const GENS = 1024, FEE = 0.144; // measured on Onyx: 1 GNOT bond -> +0.856 net
   const COL = { bg: "#0B0F1A", dot: "#1a2238", mint: "#3CF2A6", mintD: "#1d6e53", pink: "#FF3D7F", sun: "#FFD23F", sky: "#4CC9FF", leaf: "#2b3657", ink: "#EEF2FF" };
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 
@@ -26,7 +26,6 @@
   const hp = new URLSearchParams(location.hash.slice(1));
   if (["net", "tab", "claim", "watch", "demo"].some((k) => hp.has(k))) show("chain");
   else if (location.hash === "#learn") show("learn");
-
 
   // ---------- sound (synthesised, no files) ----------
   let AC = null, sound = true;
@@ -56,20 +55,22 @@
   paintSnd();
   const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) { /* ignore */ } };
 
-  // ---------- watcher profile ----------
-  const me = { bal: 10, xp: 0, caught: 0, streak: 0, earned: 0, esc: 0 };
-  try { Object.assign(me, JSON.parse(localStorage.getItem("falsis-hunter") || "{}")); } catch (e) { /* ignore */ }
-  const save = () => { try { localStorage.setItem("falsis-hunter", JSON.stringify(me)); } catch (e) { /* ignore */ } };
+  // ---------- watcher profile (real results only; per network and address) ----------
+  let CH = null; // window.FalsisChain, set when app.js is ready
+  const blank = () => ({ xp: 0, caught: 0, streak: 0, earned: 0 });
+  let me = blank();
+  const key = () => "falsis-hunter2:" + (CH ? CH.net() : "") + ":" + ((CH && CH.addr()) || "-");
+  function loadMe() { me = blank(); try { Object.assign(me, JSON.parse(localStorage.getItem(key()) || "{}")); } catch (e) { /* private mode */ } renderMe(); }
+  const save = () => { try { localStorage.setItem(key(), JSON.stringify(me)); } catch (e) { /* ignore */ } };
   const lvl = (xp) => Math.floor(xp / 100) + 1;
-  function renderMe(skipBal) {
-    if (!skipBal) $("bal").textContent = me.bal.toFixed(3);
+  function renderMe() {
     $("s-caught").textContent = me.caught; $("s-streak").textContent = me.streak + "×";
-    $("s-earn").textContent = me.earned.toFixed(2); $("s-esc").textContent = me.esc;
+    $("s-earn").textContent = me.earned.toFixed(2); $("s-esc").textContent = claims.filter((c) => c.open).length;
     $("lv").textContent = "Level " + lvl(me.xp); $("xpn").textContent = (me.xp % 100) + " / 100 XP";
     $("xpb").style.width = (me.xp % 100) + "%";
   }
   function addXP(n, why) {
-    const before = lvl(me.xp); me.xp += n; save(); renderMe(true);
+    const before = lvl(me.xp); me.xp += n; save(); renderMe();
     if (lvl(me.xp) > before) { setTimeout(() => { sfx.win(); toast("Level " + lvl(me.xp) + " watcher", "keep hunting", "ok").done(2600); }, 500); }
     else if (why) toast("+" + n + " XP", why, "ok").done(1800);
   }
@@ -79,15 +80,23 @@
     const go = (t) => { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = pre + (from + (to - from) * e).toFixed(dp); if (p < 1) requestAnimationFrame(go); };
     if (RM) el.textContent = pre + to.toFixed(dp); else requestAnimationFrame(go);
   }
-  renderMe();
 
-  // ---------- block clock + log ----------
-  let block = 1935400 + rnd(300);
-  const paintBlk = () => { $("blk").textContent = "#" + block.toLocaleString("en-US"); };
-  setInterval(() => { block++; paintBlk(); }, 2000); paintBlk();
-  function log(html, cls) {
+  // ---------- wallet balance (the connected Adena address, on the selected network) ----------
+  let bal = null;
+  async function refreshBal() {
+    const a = CH && CH.addr(), w = $("wallet");
+    if (!a) { bal = null; $("bal").textContent = "—"; w.title = "Connect Adena to see your GNOT on this network"; return null; }
+    try { bal = await CH.balance(a); $("bal").textContent = (bal / 1e6).toFixed(3); w.title = a + " on " + CH.NETS[CH.net()].name; }
+    catch (e) { $("bal").textContent = "?"; }
+    return bal;
+  }
+
+  // ---------- block height + log ----------
+  let height = 0;
+  const paintBlk = () => { $("blk").textContent = height ? "#" + height.toLocaleString("en-US") : ""; };
+  function log(html, cls, at) {
     const li = document.createElement("li"); li.className = cls || "info";
-    li.innerHTML = '<span class="h">#' + block + "</span> " + html; $("log").prepend(li);
+    li.innerHTML = (at ? '<span class="h">#' + at + "</span> " : "") + html; $("log").prepend(li);
     while ($("log").children.length > 30) $("log").lastChild.remove();
   }
 
@@ -104,9 +113,9 @@
     return api;
   }
 
-  // ---------- proposers ----------
-  const NAMES = ["nyx.gno", "orbit", "kappa_labs", "marla", "tessellate", "sable", "quill", "driftwood", "halcyon", "ferro", "lumen", "basalt"];
-  const SEEDS = [["R-pentomino", "rpentomino"], ["Acorn", "acorn"], ["Diehard", "diehard"], ["Gosper gun", "gosper"], ["Glider", "glider"], ["Soup", null]];
+  // ---------- claims from the realm ----------
+  const PRE = { rpentomino: "R-pentomino", acorn: "Acorn", diehard: "Diehard", glider: "Glider", gosper: "Gosper gun" };
+  function seedName(hex) { for (const k in PRE) if (P[k] && P[k].toLowerCase() === hex.toLowerCase()) return PRE[k]; return "custom seed"; }
   function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   function avatar(cv, name) {
     const x = cv.getContext("2d"), h = hashStr(name); x.fillStyle = "#1a2238"; x.fillRect(0, 0, 5, 5);
@@ -114,69 +123,107 @@
     for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if ((h >> (r * 3 + c)) & 1) { x.fillRect(c, r, 1, 1); x.fillRect(4 - c, r, 1, 1); }
   }
   function thumb(cv, b) {
-    // 24x24 crop around the centre, where every preset lives
     cv.width = cv.height = 24; const x = cv.getContext("2d"), im = x.createImageData(24, 24);
     for (let i = 0; i < 576; i++) { const k = (20 + Math.floor(i / 24)) * 64 + 20 + (i % 24), o = i * 4; if (b[k]) { im.data[o] = 60; im.data[o + 1] = 242; im.data[o + 2] = 166; } else { im.data[o] = 11; im.data[o + 1] = 15; im.data[o + 2] = 26; } im.data[o + 3] = 255; }
     x.putImageData(im, 0, 0);
   }
-  function soup() { const b = F.empty(); for (let r = 22; r < 42; r++) for (let c = 22; c < 42; c++) if (Math.random() < 0.34) b[r * 64 + c] = 1; return b; }
-  function pickLie(run) {
-    const live = (g) => F.population(run.boards[g]) >= 5;
-    for (let i = 0; i < 40; i++) { const g = 160 + rnd(820); if (live(g)) return g; }
-    const alive = []; for (let g = 30; g <= GENS; g++) if (live(g)) alive.push(g);
-    return alive.length ? alive[rnd(alive.length)] : 1 + rnd(60);
-  }
 
-  // ---------- claims feed ----------
-  const claims = []; let nextId = 41;
-  function ensure(c) {
-    if (c.claim) return;
-    c.honest = F.build(c.seed, GENS, 0);
-    c.lie = c.liar ? pickLie(c.honest) : 0;
-    c.claim = c.lie ? F.build(c.seed, GENS, c.lie) : c.honest;
-    c.rootHex = F.toHex(c.claim.root);
+  let claims = [], gen = 0, loading = false;
+  const left = (c) => c.info.deadline - height;
+  function label(c) {
+    const s = c.info.status;
+    if (s === "slashed") return [c.mine ? "slashed by you" : "slashed", "slashed"];
+    if (s === "final") return ["final", "final"];
+    if (left(c) < 0) return ["window closed", "escaped"];
+    return [left(c).toLocaleString("en-US") + " blocks left", "open"];
   }
-  function spawn(liar) {
-    const pick = SEEDS[rnd(SEEDS.length)];
-    const c = { id: nextId++, who: NAMES[rnd(NAMES.length)], seedName: pick[0], seed: pick[1] ? F.boardFromHex(P[pick[1]]) : soup(),
-      liar: liar == null ? Math.random() < 0.62 : liar, bond: [1, 1, 1, 2, 2, 3, 5][rnd(7)], born: performance.now(), win: 80000 + rnd(40000), status: "open" };
+  function paintCard(c) {
+    const [t, cls] = label(c), st = c.el.querySelector(".st");
+    st.textContent = t; st.className = "st " + cls;
+    c.open = s_open(c);
+    c.el.classList.toggle("done", !c.open);
+    const tm = c.el.querySelector(".tm");
+    if (c.open && c.opened) { tm.style.width = Math.max(2, left(c) / Math.max(1, c.info.deadline - c.opened) * 100) + "%"; c.el.classList.toggle("hot", left(c) < 60); }
+  }
+  const s_open = (c) => c.info.status === "open" && left(c) >= 0;
+  function card(c) {
     const li = document.createElement("li"); li.className = "cl"; li.tabIndex = 0; li.setAttribute("role", "button"); li.setAttribute("aria-selected", "false");
-    li.innerHTML = '<canvas width="64" height="64"></canvas><div><div class="who"><canvas class="av" width="5" height="5"></canvas><span></span></div><div class="meta">#' + c.id + " · " + esc(c.seedName) + " · 1024 gens</div></div>" +
-      '<div><div class="bond">' + c.bond + ' GNOT</div><span class="st">open</span></div><i class="tm" style="width:100%"></i>';
-    li.querySelector(".who span").textContent = c.who; thumb(li.querySelector("canvas"), c.seed); avatar(li.querySelector(".av"), c.who);
+    li.innerHTML = '<canvas width="64" height="64"></canvas><div><div class="who"><canvas class="av" width="5" height="5"></canvas><span></span></div><div class="meta"></div></div>' +
+      '<div><div class="bond"></div><span class="st"></span></div><i class="tm" style="width:100%"></i>';
+    li.querySelector(".who span").textContent = c.who;
+    li.querySelector(".meta").textContent = "#" + c.id + " · " + c.seedName + " · " + c.info.gens + " gens";
+    li.querySelector(".bond").textContent = c.bond;
+    thumb(li.querySelector("canvas"), c.seed); avatar(li.querySelector(".av"), c.who);
     li.onclick = () => select(c); li.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(c); } };
-    c.el = li; $("feed").prepend(li); claims.unshift(c);
-    log("OpenClaim <b>#" + c.id + "</b> by " + esc(c.who) + " · bond " + c.bond + " GNOT", "info"); sfx.arrive();
-    // trim settled cards
-    const done = claims.filter((x) => x.status !== "open" && x !== cur);
-    if (claims.length > 9 && done.length) { const old = done[done.length - 1]; old.el.remove(); claims.splice(claims.indexOf(old), 1); }
-    setTimeout(() => ensure(c), 120); // precompute the trace while idle
-    return c;
+    c.el = li; paintCard(c); return li;
   }
-  function setStatus(c, st, label) { c.status = st; const s = c.el.querySelector(".st"); s.className = "st " + st; s.textContent = label || st; c.el.classList.toggle("done", st !== "open"); }
-  setInterval(() => {
-    const now = performance.now();
-    for (const c of claims) {
-      if (c.status !== "open") continue;
-      const left = c.win - (now - c.born);
-      if (c.locked) continue;
-      const tm = c.el.querySelector(".tm"); tm.style.width = Math.max(0, left / c.win * 100) + "%"; c.el.classList.toggle("hot", left < c.win * 0.25);
-      if (c === cur) { $("i-time").textContent = Math.max(0, Math.ceil(left / 1000)) + "s"; $("i-tp").classList.toggle("hot", left < c.win * 0.25); }
-      if (left <= 0) expire(c);
-    }
-  }, 500);
-  function expire(c) {
-    if (c.liar) {
-      setStatus(c, "escaped", "liar escaped"); me.esc++; me.streak = 0; save(); renderMe();
-      log("Finalize #" + c.id + " · lie went unchallenged, " + esc(c.who) + " keeps " + c.bond + " GNOT", "bad");
-      toast("A liar got away", "#" + c.id + " finalized with a false result", "bad").done(2800); sfx.lose();
-    } else {
-      setStatus(c, "final", "final"); log("Finalize #" + c.id + " · honest, bond returned", "ok");
-    }
-    if (c === cur) paint();
+  async function readHeight() {
+    try { const r = await fetch(CH.NETS[CH.net()].rpc + "/status").then((x) => x.json()); height = +r.result.sync_info.latest_block_height; paintBlk(); } catch (e) { /* keep last */ }
   }
-  function scheduleSpawn() {
-    setTimeout(() => { if (claims.filter((c) => c.status === "open").length < 5) spawn(); scheduleSpawn(); }, RM ? 15000 : 9000 + rnd(7000));
+  // load reads the realm home page (status, bond, proposer for the latest 25
+  // claims) and ClaimInfo for each, then rebuilds the feed. Open claims first.
+  async function load(quiet) {
+    if (!CH || loading) return; loading = true;
+    const g = ++gen, net = CH.net(), feed = $("feed");
+    if (!quiet) { feed.innerHTML = '<li class="muted small" style="padding:10px">Reading ' + esc(CH.NETS[net].name) + "…</li>"; $("log").innerHTML = ""; }
+    try {
+      await readHeight();
+      let home = "";
+      try { home = await CH.qrender(""); } catch (e) { home = ""; }
+      const rows = [...home.matchAll(/^\| \[(\d+)\]\([^)]*\) \| [^|]*\| (\d+) \| \d+ \| ([^|]+) \| ([^|]+) \|$/gm)];
+      const infos = await Promise.all(rows.map((m) => CH.qeval("ClaimInfo(" + m[1] + ")").then(CH.parseInfo).catch(() => null)));
+      if (g !== gen) return;
+      const old = new Map(claims.map((c) => [c.id, c]));
+      const next = [];
+      rows.forEach((m, k) => {
+        const info = infos[k]; if (!info) return;
+        const id = +m[1], prev = old.get(id);
+        const c = prev || { id, who: m[4].trim(), bond: m[3].trim(), seed: F.boardFromHex(info.seed), seedName: seedName(info.seed) };
+        if (prev && quiet && prev.info.status !== info.status) log("#" + id + " is now <b>" + esc(info.status) + "</b>", info.status === "slashed" ? "bad" : "ok", info.height);
+        if (!prev && quiet) { log("OpenClaim <b>#" + id + "</b> by " + esc(c.who) + " · bond " + esc(c.bond), "info", info.height); sfx.arrive(); }
+        c.info = info; next.push(c);
+      });
+      claims = next;
+      claims.sort((a, b) => (s_open(b) - s_open(a)) || b.id - a.id);
+      if (!quiet || claims.some((c) => !c.el)) {
+        feed.innerHTML = "";
+        claims.forEach((c) => feed.appendChild(c.el || card(c)));
+      }
+      claims.forEach(paintCard);
+      if (!claims.length) feed.innerHTML = '<li class="muted small" style="padding:10px">No claims on ' + esc(CH.NETS[net].name) + " yet.</li>";
+      if (!quiet) {
+        claims.slice(0, 8).reverse().forEach((c) => log("Claim <b>#" + c.id + "</b> by " + esc(c.who) + " · " + esc(c.bond) + " · " + esc(label(c)[0]), c.info.status === "slashed" ? "bad" : s_open(c) ? "info" : "ok"));
+        log("Connected to " + esc(CH.NETS[net].chain) + " · realm " + esc(CH.PKG.replace(/^gno\.land\/r\/[^/]+/, "r/…")), "info", height);
+      }
+      renderMe(); intro();
+      if (cur) { const c2 = claims.find((x) => x.id === cur.id); if (c2 && !busy) { cur = c2; head(); } }
+    } catch (e) {
+      if (g === gen && !quiet) feed.innerHTML = '<li class="muted small" style="padding:10px">Could not read the realm: ' + esc(e.message) + "</li>";
+    } finally { loading = false; }
+  }
+  setInterval(() => { if (CH && !document.hidden && !views.hunt.hidden) { readHeight().then(() => { claims.forEach((c) => c.el && paintCard(c)); if (cur && !busy) head(); renderMe(); }); } }, 5000);
+  setInterval(() => { if (CH && !document.hidden && !views.hunt.hidden && !busy) load(true); }, 20000);
+
+  // details only the claim page has: trace URI, opening block, challenger
+  async function details(c) {
+    if (c.page && c.info.status === "open" && !c.reloaded) { /* refresh below */ }
+    const page = await CH.qrender("claim/" + c.id);
+    c.page = page;
+    c.uri = (page.match(/\| Published trace \| (\S+) \|/) || [])[1] || "";
+    c.opened = +((page.match(/\| Opened at block \| (\d+) \|/) || [])[1] || 0);
+    c.fraudGen = +((page.match(/Fraud proven at generation (\d+)/) || [])[1] || 0);
+    c.winner = (page.match(/bond to (g1[0-9a-z…]+)/) || [])[1] || "";
+    c.closedAt = +((page.match(/(?:at block|proposer at block) (\d+)/) || [])[1] || 0);
+    const a = CH.addr(); c.mine = !!(a && c.winner && c.winner === a.slice(0, 8) + "…" + a.slice(-4));
+    if (c.el) paintCard(c);
+  }
+  const traces = new Map();
+  async function fetchTrace(c) {
+    if (traces.has(c.uri)) return traces.get(c.uri);
+    if (!/^https?:\/\//.test(c.uri)) throw new Error(c.uri ? "the trace is at " + c.uri + ", which a browser cannot fetch" : "the claim names no trace URI");
+    const r = await fetch(c.uri); if (!r.ok) throw new Error("HTTP " + r.status + " from " + c.uri);
+    const text = await r.text(); if (text.length > 30e6) throw new Error("trace file too large");
+    const tf = JSON.parse(text); traces.set(c.uri, tf); return tf;
   }
 
   // ---------- canvases ----------
@@ -205,12 +252,13 @@
     }
   }
   function drawStrip(st) {
-    const cv = $("strip"); cv.style.aspectRatio = "41 / 25";
-    const x = cv.getContext("2d"), [W, H] = fit(cv), tw = W / 41, th = H / 25, g = Math.max(1, tw * 0.14);
+    const n = st.length, cols = Math.min(41, n), rows = Math.ceil(n / cols);
+    const cv = $("strip"); cv.style.aspectRatio = cols + " / " + Math.max(rows, 1);
+    const x = cv.getContext("2d"), [W, H] = fit(cv), tw = W / cols, th = H / rows, g = Math.max(1, tw * 0.14);
     x.clearRect(0, 0, W, H);
-    for (let i = 0; i < 1025; i++) {
+    for (let i = 0; i < n; i++) {
       x.fillStyle = st[i] === 1 ? COL.mint : st[i] === 2 ? COL.pink : COL.leaf;
-      x.fillRect((i % 41) * tw + g / 2, Math.floor(i / 41) * th + g / 2, tw - g, th - g);
+      x.fillRect((i % cols) * tw + g / 2, Math.floor(i / cols) * th + g / 2, tw - g, th - g);
     }
   }
   function spotPanel(cv, b, r0, c0, N, o) {
@@ -225,32 +273,33 @@
     if (o && o.ring) { const [rr, cc, col] = o.ring; x.strokeStyle = col; x.lineWidth = Math.max(2, s * 0.14); x.strokeRect(cc * s + 1, rr * s + 1, s - 2, s - 2); }
     if (o && o.miss) { const [rr, cc] = o.miss; x.strokeStyle = COL.pink; x.lineWidth = 2; x.beginPath(); x.moveTo(cc * s + s * 0.2, rr * s + s * 0.2); x.lineTo(cc * s + s * 0.8, rr * s + s * 0.8); x.moveTo(cc * s + s * 0.8, rr * s + s * 0.2); x.lineTo(cc * s + s * 0.2, rr * s + s * 0.8); x.stroke(); }
   }
+  let depth = 11;
   function drawTree(upto, g) {
     const cv = $("tree"), x = cv.getContext("2d"), [W, H, d] = fit(cv);
     x.clearRect(0, 0, W, H);
     let m = 0; while (((g - 1) >> m) !== (g >> m)) m++;
-    const y = (l) => H - 10 * d - l * (H - 22 * d) / 11, R = 4 * d;
+    const D = depth, y = (l) => H - 10 * d - l * (H - 22 * d) / D, R = 4 * d;
     const xa = (l) => (l < m ? W * 0.38 : W * 0.5), xb = (l) => (l < m ? W * 0.62 : W * 0.5);
     // faint full skeleton
     x.strokeStyle = "#27314d"; x.lineWidth = 1 * d;
-    for (let l = 1; l <= 11; l++) { x.beginPath(); x.moveTo(xa(l - 1), y(l - 1)); x.lineTo(xa(l), y(l)); x.moveTo(xb(l - 1), y(l - 1)); x.lineTo(xb(l), y(l)); x.stroke(); }
-    for (let l = 0; l <= Math.min(upto, 11); l++) {
+    for (let l = 1; l <= D; l++) { x.beginPath(); x.moveTo(xa(l - 1), y(l - 1)); x.lineTo(xa(l), y(l)); x.moveTo(xb(l - 1), y(l - 1)); x.lineTo(xb(l), y(l)); x.stroke(); }
+    for (let l = 0; l <= Math.min(upto, D); l++) {
       if (l > 0) {
         x.lineWidth = 3 * d;
         x.strokeStyle = COL.mint; x.beginPath(); x.moveTo(xa(l - 1), y(l - 1)); x.lineTo(xa(l), y(l)); x.stroke();
         x.strokeStyle = COL.pink; x.beginPath(); x.moveTo(xb(l - 1), y(l - 1)); x.lineTo(xb(l), y(l)); x.stroke();
       }
-      if (l < 11) { // sibling hashes supplied by the proof
+      if (l < D) { // sibling hashes supplied by the proof
         x.fillStyle = "rgba(76,201,255,.75)";
         x.beginPath(); x.arc(xa(l) - 16 * d, y(l), 2.6 * d, 0, 7); x.fill();
         x.beginPath(); x.arc(xb(l) + 16 * d, y(l), 2.6 * d, 0, 7); x.fill();
       }
-      x.fillStyle = l === 11 ? COL.sun : COL.mint; x.beginPath(); x.arc(xa(l), y(l), l === 11 ? R * 1.8 : R, 0, 7); x.fill();
+      x.fillStyle = l === D ? COL.sun : COL.mint; x.beginPath(); x.arc(xa(l), y(l), l === D ? R * 1.8 : R, 0, 7); x.fill();
       if (l < m) { x.fillStyle = COL.pink; x.beginPath(); x.arc(xb(l), y(l), R, 0, 7); x.fill(); }
     }
     x.fillStyle = "#8C96B8"; x.font = 600 * 1 + " " + 10 * d + "px JetBrains Mono, monospace";
     x.fillText("leaf " + (g - 1), Math.max(2, xa(0) - 70 * d), y(0) + 3 * d); x.fillText("leaf " + g, xb(0) + 24 * d, y(0) + 3 * d);
-    if (upto >= 11) { x.fillStyle = COL.sun; x.fillText("root", W * 0.5 + 12 * d, y(11) + 3 * d); }
+    if (upto >= D) { x.fillStyle = COL.sun; x.fillText("root", W * 0.5 + 12 * d, y(11) + 3 * d); }
   }
 
   // ---------- inspector ----------
@@ -277,91 +326,123 @@
     b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (held) stop(); };
     b.onclick = (e) => { if (e.detail === 0) fn(); }; // keyboard activation skips the hold
   }
+
+
   function say(html) { $("msg").innerHTML = html; }
 
+  function head() {
+    const c = cur; if (!c) return;
+    $("i-bond").textContent = c.bond + " bond"; $("i-bond").classList.toggle("gone", c.info.status === "slashed");
+    $("i-root").textContent = c.info.root.slice(0, 10) + "…";
+    $("i-time").textContent = s_open(c) ? left(c).toLocaleString("en-US") + " blocks" : c.info.status === "open" ? "closed" : c.info.status;
+    $("i-tp").classList.toggle("hot", s_open(c) && left(c) < 60);
+  }
   function select(c) {
     if (busy) { $("insp").classList.remove("shake"); void $("insp").offsetWidth; $("insp").classList.add("shake"); return; }
     tok++; cur = c; sfx.pop();
-    claims.forEach((x) => x.el.setAttribute("aria-selected", x === c));
+    claims.forEach((x) => x.el && x.el.setAttribute("aria-selected", x === c));
     $("intro").hidden = true; $("work").hidden = false;
-    ensure(c);
     avatar($("i-av"), c.who); $("i-who").textContent = c.who;
-    $("i-sub").textContent = "claim #" + c.id + " · " + c.seedName + " · 1,024 generations";
-    $("i-bond").textContent = c.bond + " GNOT bond"; $("i-bond").classList.toggle("gone", c.status === "slashed");
-    $("i-root").textContent = c.rootHex.slice(0, 10) + "…";
-    $("i-time").textContent = c.status === "open" ? Math.ceil((c.win - (performance.now() - c.born)) / 1000) + "s" : "closed";
+    $("i-sub").textContent = "claim #" + c.id + " · " + c.seedName + " · " + c.info.gens.toLocaleString("en-US") + " generations · " + CH.NETS[CH.net()].name;
+    head();
     if (window.innerWidth < 800) $("insp").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "start" });
-    paint(true);
+    c.st = new Uint8Array(c.info.gens + 1); c.scanned = false; c.proofBuilt = false;
+    paint();
+    details(c).then(() => { if (cur === c && !busy && !c.scanned) paint(); }).catch(() => { /* scan reports it */ });
   }
-  function paint(fresh) {
+  function paint() {
     const c = cur; if (!c) return;
     $("spotbox").hidden = true; $("proofbox").hidden = true; $("next").hidden = true;
-    c.st = c.st || new Uint8Array(1025); drawStrip(c.st);
-    $("strip-n").textContent = "";
-    $("bd-lab").textContent = "proposer's claim";
-    if (c.status === "open" && !c.scanned) {
-      say("<b>" + esc(c.who) + "</b> claims this is " + esc(c.seedName) + " after <b>1,024 generations</b>, and bet " + c.bond + " GNOT on it. Is it true?");
+    drawStrip(c.st); $("strip-n").textContent = "";
+    drawBoard(c.seed); $("bd-lab").textContent = "seed · generation"; $("bd-gen").textContent = 0; $("bd-pop").textContent = F.population(c.seed);
+    const s = c.info.status, web = CH.NETS[CH.net()].web + "/r/" + CH.ADDR + "/falsis/arena:claim/" + c.id;
+    const link = ' <a href="' + web + '" target="_blank" rel="noopener">See it on gno.land ↗</a>';
+    if (s_open(c)) {
+      say("<b>" + esc(c.who) + "</b> ran this " + esc(c.seedName) + " for <b>" + c.info.gens.toLocaleString("en-US") + " generations</b> off-chain, committed every step to one Merkle root and bet <b>" + esc(c.bond) + "</b> that it is right. " + left(c).toLocaleString("en-US") + " blocks left to prove it wrong. Is it true?");
       setCTA("Scan trace", scan, "");
-      if (fresh) replay(c);
-      else drawBoard(c.claim.boards[GENS]);
-      return;
+    } else if (s === "open") {
+      say("The challenge window closed at block " + c.info.deadline.toLocaleString("en-US") + " with no fraud proof. Anyone can call <code>Finalize</code> to return the bond. Scan it to see whether a lie slipped through." + link);
+      setCTA("Scan trace", scan, "");
+    } else if (s === "slashed") {
+      say("<b class=\"pink\">Already slashed" + (c.fraudGen ? " at generation " + c.fraudGen : "") + "</b>" + (c.winner ? " by " + esc(c.winner) : "") + ". Scan it to see the lie that was caught." + link);
+      setCTA("Scan trace", scan, "");
+    } else {
+      say("Finalized: the window closed and the bond went back to the proposer." + link);
+      setCTA("Scan trace", scan, "");
     }
-    drawBoard(c.claim.boards[GENS], { dim: c.status !== "open" }); $("bd-gen").textContent = GENS; $("bd-pop").textContent = F.population(c.claim.boards[GENS]);
-    const nx = () => setCTA("Next claim →", nextClaim, "sun");
-    if (c.status === "slashed") { say("<b class=\"pink\">Slashed.</b> You proved generation " + c.lie + " wrong and took the bond."); nx(); }
-    else if (c.status === "verified") { say("<b class=\"mint\">Verified honest.</b> Nothing to prove; the bond returns at Finalize."); nx(); }
-    else if (c.status === "escaped") { say("<b class=\"pink\">Too late.</b> The window closed with nobody challenging, so the false result was finalized and the liar kept the bond. One honest watcher online is all it takes."); nx(); }
-    else if (c.status === "final") { say("Finalized. The challenge window closed and the bond went back to the proposer."); nx(); }
-  }
-  async function replay(c) {
-    const t = tok; const per = RM ? GENS : 12;
-    for (let g = 0; g <= GENS; g += per) {
-      const k = Math.min(GENS, g); drawBoard(c.claim.boards[k]); $("bd-gen").textContent = k; $("bd-pop").textContent = F.population(c.claim.boards[k]);
-      await frame(); if (!live(t) || c.scanned) return;
-    }
-    drawBoard(c.claim.boards[GENS]); $("bd-gen").textContent = GENS; $("bd-pop").textContent = F.population(c.claim.boards[GENS]);
   }
   function nextClaim() {
-    const open = claims.filter((x) => x.status === "open" && !x.scanned && x !== cur);
-    if (open.length) select(open[0]); else { toast("Mempool is quiet", "a new claim is on its way", "run").done(1800); spawn(); setTimeout(() => select(claims[0]), 500); }
+    const open = claims.filter((x) => s_open(x) && x !== cur);
+    if (open.length) return select(open[0]);
+    toast("No open claims right now", "every claim on " + CH.NETS[CH.net()].name + " is settled", "run").done(2600);
+    cur = null; claims.forEach((x) => x.el && x.el.setAttribute("aria-selected", "false"));
+    $("work").hidden = true; $("intro").hidden = false; intro();
   }
 
   async function scan() {
-    const c = cur, t = tok; busy = true; c.scanned = true; c.locked = true;
+    const c = cur, t = tok; busy = true; c.scanned = true;
+    setCTA("Downloading trace…", null); $("bd-lab").textContent = "downloading";
+    let tf;
+    try {
+      if (!c.page) await details(c);
+      say("Downloading the trace " + esc(c.who) + " published at <span class=\"mono\">" + esc(c.uri.length > 60 ? c.uri.slice(0, 57) + "…" : c.uri) + "</span>");
+      tf = await fetchTrace(c);
+      if (tf.root !== c.info.root || tf.gens !== c.info.gens || tf.seed !== c.info.seed) throw new Error("the published trace does not match the claim on-chain (root, seed or generations)");
+      if (!Array.isArray(tf.leaves) || tf.leaves.length !== tf.gens + 1) throw new Error("the trace must list gens+1 leaf hashes");
+    } catch (e) {
+      busy = false; c.scanned = false; if (!live(t)) return;
+      say("<b class=\"pink\">No usable trace.</b> " + esc(e.message) + ". Without the data nobody can build a proof: that is the data-availability problem arena v2 solves.");
+      setCTA("Retry", scan, ""); return;
+    }
+    if (!live(t)) { busy = false; return; }
+    c.tf = tf;
+    const leaves = tf.leaves.map(F.fromHex), L = F.levels(leaves);
+    if (F.toHex(L[L.length - 1][0]) !== tf.root) { busy = false; say("<b class=\"pink\">The published leaves do not hash to the root.</b> This trace cannot back the claim."); setCTA("Next claim →", nextClaim, "sun"); return; }
     setCTA("Scanning…", null); $("bd-lab").textContent = "recomputing";
     say("Recomputing every generation with the Life rules and hashing it: <span class=\"mono\">leaf(i) = SHA-256(0x00 ‖ falsis/life/v1 ‖ i ‖ board)</span>");
-    const st = c.st = new Uint8Array(1025); let b = c.seed; const per = RM ? 1025 : 8;
-    for (let g = 0; g <= GENS; g++) {
-      if (g > 0) b = F.step(b);
-      const h = F.toHex(F.leafHash(g, b)), ok = h === F.toHex(c.claim.leaves[g]);
+    const G = tf.gens, st = c.st = new Uint8Array(G + 1); let b = c.seed, prev = null; const per = RM ? G + 1 : Math.max(1, Math.round(G / 128));
+    for (let g = 0; g <= G; g++) {
+      if (g > 0) { prev = b; b = F.step(b); }
+      const h = F.toHex(F.leafHash(g, b)), ok = h === tf.leaves[g];
       st[g] = ok ? 1 : 2;
-      if (!ok) { drawStrip(st); $("bd-gen").textContent = g; return caught(c, g, b, t); }
-      if (g % per === 0 || g === GENS) {
+      if (!ok) { drawStrip(st); $("bd-gen").textContent = g; return caught(c, g, prev, b, leaves, L, t); }
+      if (g % per === 0 || g === G) {
         drawStrip(st); drawBoard(b); $("bd-gen").textContent = g; $("bd-pop").textContent = F.population(b);
         $("strip-n").textContent = "gen " + g + " ✓ " + h.slice(0, 8);
-        if ((g / per) % 3 === 0) sfx.tick(g / GENS);
+        if ((g / per) % 3 === 0) sfx.tick(g / G);
         await frame(); if (!live(t)) { busy = false; return; }
       }
     }
-    busy = false; sfx.good(); setStatus(c, "verified", "verified");
-    $("strip-n").textContent = "1025 / 1025 ✓";
-    log("Watch #" + c.id + " · all 1,025 leaves match", "ok");
-    say("<b class=\"mint\">All 1,025 generations check out.</b> " + esc(c.who) + " told the truth. Nothing to prove; the bond returns at Finalize.");
+    busy = false; sfx.good();
+    $("strip-n").textContent = (G + 1) + " / " + (G + 1) + " ✓";
+    log("Watch #" + c.id + " · all " + (G + 1).toLocaleString("en-US") + " leaves match", "ok", height);
+    say("<b class=\"mint\">All " + (G + 1).toLocaleString("en-US") + " generations check out.</b> " + esc(c.who) + " told the truth. Nothing to prove.");
     addXP(15, "honest claim verified");
-    setCTA("Next claim →", nextClaim, "sun");
+    if (c.info.status === "open" && left(c) < 0) {
+      say("<b class=\"mint\">All " + (G + 1).toLocaleString("en-US") + " generations check out</b> and the window is closed. Anyone can now return the bond with <code>Finalize(" + c.id + ")</code>.");
+      setCTA("Finalize with Adena", () => finalize(c), "sun");
+    } else setCTA("Next claim →", nextClaim, "sun");
   }
 
-  async function caught(c, g, honestB, t) {
+  async function caught(c, g, prevB, honestB, leaves, L, t) {
     const fl = $("flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
     $("insp").classList.remove("shake"); void $("insp").offsetWidth; $("insp").classList.add("shake");
     sfx.bad(); buzz([60, 40, 90]);
     $("strip-n").innerHTML = '<span class="pink">gen ' + g + " ✗ mismatch</span>";
-    log("Watch #" + c.id + " · leaf " + g + " does not match the rules", "bad");
-    const claimed = c.claim.boards[g]; let target = -1;
-    for (let k = 0; k < 4096; k++) if (claimed[k] !== honestB[k]) { target = k; break; }
+    log("Watch #" + c.id + " · leaf " + g + " does not follow the rules", "bad", height);
+    if (g === 0) { busy = false; say("<b class=\"pink\">Generation 0 differs from the seed.</b> The realm checks the seed at opening, so this trace is not the one behind the claim."); setCTA("Next claim →", nextClaim, "sun"); return; }
+    // the claimed board, when the trace publishes boards and it matches the committed leaf
+    let claimed = null;
+    try { if (Array.isArray(c.tf.boards) && c.tf.boards[g]) { const cb = F.boardFromHex(c.tf.boards[g]); if (F.toHex(F.leafHash(g, cb)) === c.tf.leaves[g]) claimed = cb; } } catch (e) { claimed = null; }
+    const proof = { g, prevHex: F.boardHex(prevB), prevPath: F.encodePath(F.proof(leaves, g - 1, L)), claimedArg: claimed ? F.boardHex(claimed) : c.tf.leaves[g], claimedPath: F.encodePath(F.proof(leaves, g, L)), p1: F.proof(leaves, g - 1, L), p2: F.proof(leaves, g, L) };
     drawBoard(honestB, { dim: true }); $("bd-lab").textContent = "rules say";
+    if (!claimed) {
+      busy = false;
+      say("<b class=\"pink\">Generation " + g + " is a lie.</b> Its committed hash doesn't match what the rules produce from generation " + (g - 1) + ". This trace publishes hashes only, so the proof uses the leaf hash.");
+      setCTA("Hold to build the proof", () => buildProof(c, proof, -1, t), "pink pulse", true); return;
+    }
+    let target = -1; for (let k = 0; k < 4096; k++) if (claimed[k] !== honestB[k]) { target = k; break; }
     say("<b class=\"pink\">Generation " + g + " is a lie.</b> Its hash doesn't match what the rules produce from generation " + (g - 1) + ". Now find the cell.");
-    // spot-the-lie
     const N = 12, tr = target >> 6, tc = target & 63;
     const r0 = (tr - (2 + rnd(N - 4)) + 64) % 64, c0 = (tc - (2 + rnd(N - 4)) + 64) % 64;
     const lr = (tr - r0 + 64) % 64, lc = (tc - c0 + 64) % 64;
@@ -380,9 +461,8 @@
       const onTap = (cv) => (e) => {
         if (!live(t)) { resolve(); return; }
         const r = cv.getBoundingClientRect(), cc = Math.floor((e.clientX - r.left) / r.width * N), rr = Math.floor((e.clientY - r.top) / r.height * N);
-        if (rr === lr && cc === lc) {
-          A.onpointerdown = B.onpointerdown = null; resolve();
-        } else {
+        if (rr === lr && cc === lc) { A.onpointerdown = B.onpointerdown = null; resolve(); }
+        else {
           misses++; sfx.wrong(); buzz(40);
           paintSpot({ b: { miss: [rr, cc], ring: hinted ? [lr, lc, COL.sun] : null } });
           cv.classList.remove("shake"); void cv.offsetWidth; cv.classList.add("shake");
@@ -395,59 +475,107 @@
     const secs = (performance.now() - t0) / 1000;
     paintSpot({ a: { ring: [lr, lc, COL.mint] }, b: { ring: [lr, lc, COL.pink] } });
     sfx.good(); buzz(30);
-    const bonus = hinted ? 5 : secs < 3 && !misses ? 30 : secs < 6 ? 20 : 10;
-    addXP(bonus, "spotted in " + secs.toFixed(1) + "s" + (misses ? " · " + misses + " miss" + (misses > 1 ? "es" : "") : ""));
+    addXP(hinted ? 5 : secs < 3 && !misses ? 30 : secs < 6 ? 20 : 10, "spotted in " + secs.toFixed(1) + "s" + (misses ? " · " + misses + " miss" + (misses > 1 ? "es" : "") : ""));
     const cellWord = claimed[target] ? "alive, but the rules kill it" : "dead, but the rules bring it to life";
-    say("Found it: cell (" + tr + ", " + tc + ") is " + cellWord + ". That one cell is enough to <b>slash " + c.bond + " GNOT</b>.");
-    // pulse the cell on the main board
+    say("Found it: cell (" + tr + ", " + tc + ") is " + cellWord + ". That one cell is enough to <b>slash " + esc(c.bond) + "</b>.");
     const tp = performance.now();
     const pulse = () => { if (!live(t) || c.proofBuilt) return; drawBoard(claimed, { dim: true, mark: target, t: ((performance.now() - tp) / 1100) % 1 }); requestAnimationFrame(pulse); };
     $("bd-lab").textContent = "proposer says"; if (!RM) requestAnimationFrame(pulse); else drawBoard(claimed, { dim: true, mark: target });
-    setCTA("Hold to build the proof", () => buildProof(c, g, target, t), "pink pulse", true);
+    proof.claimed = claimed;
+    busy = false;
+    setCTA("Hold to build the proof", () => buildProof(c, proof, target, t), "pink pulse", true);
   }
 
-  async function buildProof(c, g, target, t) {
-    c.proofBuilt = true; setCTA("Building proof…", null, "pink");
-    drawBoard(c.claim.boards[g], { dim: true, mark: target });
-    const L = F.levels(c.claim.leaves), p1 = F.proof(c.claim.leaves, g - 1, L), p2 = F.proof(c.claim.leaves, g, L);
+  async function buildProof(c, pr, target, t) {
+    busy = true; c.proofBuilt = true; setCTA("Building proof…", null, "pink");
+    const g = pr.g; depth = pr.p1.length;
+    if (pr.claimed) drawBoard(pr.claimed, { dim: true, mark: target });
     $("spotbox").hidden = true; $("proofbox").hidden = false; $("pf").innerHTML = "";
     if (window.innerWidth < 1000) $("proofbox").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
-    $("pf-n").textContent = "2 × " + p1.length + " hashes + 1 board";
-    say("Two Merkle paths tie <b>board " + (g - 1) + "</b> and the claimed <b>leaf " + g + "</b> to the root " + c.rootHex.slice(0, 8) + "… on-chain. No other generation is needed.");
-    for (let l = 0; l <= 11; l++) {
+    $("pf-n").textContent = "2 × " + depth + " hashes + 1 board";
+    say("Two Merkle paths tie <b>board " + (g - 1) + "</b> and the claimed <b>leaf " + g + "</b> to the root " + c.info.root.slice(0, 8) + "… on-chain. No other generation is needed.");
+    for (let l = 0; l <= depth; l++) {
       drawTree(l, g);
-      if (l < 11) $("pf").insertAdjacentHTML("beforeend", "<li><span>L" + l + '</span><span class="mint">' + F.toHex(p1[l]).slice(0, 12) + '…</span><span class="pink">' + F.toHex(p2[l]).slice(0, 12) + "…</span></li>");
-      $("pf").scrollTop = 1e6; sfx.tick(l / 11); await sleep(120); if (!live(t)) { busy = false; return; }
+      if (l < depth) $("pf").insertAdjacentHTML("beforeend", "<li><span>L" + l + '</span><span class="mint">' + F.toHex(pr.p1[l]).slice(0, 12) + '…</span><span class="pink">' + F.toHex(pr.p2[l]).slice(0, 12) + "…</span></li>");
+      $("pf").scrollTop = 1e6; sfx.tick(l / depth); await sleep(120); if (!live(t)) { busy = false; return; }
     }
-    sfx.good();
-    setCTA("Submit Challenge", () => submit(c, g, t), "pink pulse");
+    sfx.good(); busy = false;
+    // ask the chain again: the window may have closed or someone may have been faster
+    try { c.info = CH.parseInfo(await CH.qeval("ClaimInfo(" + c.id + ")")); height = Math.max(height, c.info.height); head(); paintCard(c); } catch (e) { /* use what we have */ }
+    if (!live(t)) return;
+    if (s_open(c)) {
+      say("Proof ready: " + (pr.claimed ? "board " + (g - 1) + ", board " + g : "board " + (g - 1) + ", leaf " + g) + " and two " + depth + "-hash paths. Sign <code>Challenge(" + c.id + ", " + g + ", …)</code> in Adena on <b>" + esc(CH.NETS[CH.net()].name) + "</b>. The realm re-runs one step; if you are first, the bond is yours.");
+      setCTA("Challenge with Adena", () => submit(c, pr, t), "pink pulse");
+    } else if (c.info.status === "slashed") {
+      say("<b class=\"pink\">Proof verified locally</b>, and the chain agrees: this claim was already slashed" + (c.fraudGen ? " at generation " + c.fraudGen : "") + (c.winner ? " by " + esc(c.winner) : "") + ".");
+      setCTA("Next claim →", nextClaim, "sun");
+    } else {
+      say("<b class=\"pink\">Too late.</b> The window closed at block " + c.info.deadline.toLocaleString("en-US") + " with nobody challenging, so the false result stands and the liar keeps the bond. One honest watcher online in time is all it takes.");
+      setCTA("Next claim →", nextClaim, "sun");
+    }
   }
 
-  async function submit(c, g, t) {
-    setCTA("Submitting…", null, "pink");
-    const ts = toast("Signing Challenge(#" + c.id + ")", "gnokey maketx call -func Challenge", "run");
-    await sleep(650); ts.set("Broadcasting to the arena realm", "gas wanted 60,000,000 · 2 paths · 1 board");
-    await sleep(850); block++; paintBlk();
-    ts.set("Included in block #" + block.toLocaleString("en-US"), "gas used 45,753,132 · Step ran once", "ok").done(3200);
-    log("Challenge #" + c.id + " gen " + g + " · paths OK, Step(" + (g - 1) + ") ≠ leaf " + g + " → <b>slashed</b>", "bad");
-    setStatus(c, "slashed", "slashed by you"); $("i-bond").classList.add("gone");
-    busy = false;
-    const net = c.bond - FEE;
-    me.caught++; me.streak++; me.earned += net; const from = me.bal; me.bal += net; save();
-    say("<b class=\"pink\">Slashed.</b> The realm checked both paths, ran <code>Step</code> once on board " + (g - 1) + " and got a different leaf. The bond is yours.");
-    await payout(c, net, from);
-    renderMe(true);
-    const s = $("s-streak-box"); s.classList.remove("fire"); void s.offsetWidth; s.classList.add("fire");
-    addXP(50 + Math.min(5, me.streak - 1) * 10, me.streak > 1 ? me.streak + "× streak" : "liar slashed");
-    if (live(t)) { setCTA("Next claim →", nextClaim, "sun"); }
+  async function submit(c, pr, t) {
+    busy = true; setCTA("Confirm in Adena…", null, "pink");
+    const ts = toast("Challenge(#" + c.id + ", gen " + pr.g + ")", "confirm the transaction in Adena", "run");
+    let before = null;
+    try {
+      if (!CH.addr()) await CH.connect();
+      before = await refreshBal();
+      const d = await CH.send({ fn: "Challenge", args: [String(c.id), String(pr.g), pr.prevHex, pr.prevPath, pr.claimedArg, pr.claimedPath], send: "", fee: 120000, gas: 60000000 });
+      const blk = d.height ? +d.height : height;
+      ts.set("Included in block #" + blk.toLocaleString("en-US"), d.hash ? "tx " + String(d.hash).slice(0, 16) + "…" : "confirmed", "ok").done(4200);
+      log("Challenge #" + c.id + " gen " + pr.g + " · paths OK, Step(" + (pr.g - 1) + ") ≠ leaf " + pr.g + " → <b>slashed</b>" + (d.hash ? ' · <span class="mono">' + esc(String(d.hash).slice(0, 10)) + "…</span>" : ""), "bad", blk);
+      await details(c).catch(() => {});
+      try { c.info = CH.parseInfo(await CH.qeval("ClaimInfo(" + c.id + ")")); } catch (e) { /* ignore */ }
+      c.mine = true; paintCard(c); head();
+      const after = await refreshBal();
+      const net = before != null && after != null ? (after - before) / 1e6 : 0;
+      me.caught++; me.streak++; me.earned += net; save();
+      say("<b class=\"pink\">Slashed on " + esc(CH.NETS[CH.net()].name) + ".</b> The realm checked both paths, ran <code>Step</code> once on board " + (pr.g - 1) + " and got a different leaf. The bond went to your wallet." +
+        (d.hash ? ' <a target="_blank" rel="noopener" href="' + CH.NETS[CH.net()].web + "/r/" + CH.ADDR + "/falsis/arena:claim/" + c.id + '">See the verdict on gno.land ↗</a>' : ""));
+      busy = false;
+      await payout(c, net, before != null ? before / 1e6 : 0, blk, d.hash);
+      renderMe();
+      const s = $("s-streak-box"); s.classList.remove("fire"); void s.offsetWidth; s.classList.add("fire");
+      addXP(50 + Math.min(5, me.streak - 1) * 10, me.streak > 1 ? me.streak + "× streak" : "liar slashed on-chain");
+      if (live(t)) setCTA("Next claim →", nextClaim, "sun");
+    } catch (e) {
+      busy = false;
+      const msg = String(e.message || e);
+      ts.set("Challenge not sent", msg.slice(0, 90), "bad").done(4200);
+      sfx.wrong();
+      const poor = /insufficient|fund|balance/i.test(msg);
+      say("<b class=\"pink\">The challenge did not go through:</b> " + esc(msg) + (poor ? " A challenge costs about 0.17 GNOT in gas and storage on " + esc(CH.NETS[CH.net()].name) + "." : "") + " The proof is still valid; you can retry while the window is open.");
+      if (live(t)) setCTA("Challenge with Adena", () => submit(c, pr, t), "pink");
+    }
   }
 
-  // ---------- payout: card, coins, confetti ----------
-  async function payout(c, net, from) {
-    const po = $("payout"); $("po-amt").textContent = "+0.000"; $("po-blk").textContent = "#" + block.toLocaleString("en-US");
-    $("po-sub").textContent = "bond " + c.bond + " GNOT − gas & storage " + FEE.toFixed(3) + " (measured on Onyx)";
+  async function finalize(c) {
+    busy = true; setCTA("Confirm in Adena…", null, "sun");
+    const ts = toast("Finalize(#" + c.id + ")", "confirm the transaction in Adena", "run");
+    try {
+      const d = await CH.send({ fn: "Finalize", args: [String(c.id)], send: "", fee: 30000, gas: 15000000 });
+      const blk = d.height ? +d.height : height;
+      ts.set("Finalized in block #" + blk.toLocaleString("en-US"), d.hash ? "tx " + String(d.hash).slice(0, 16) + "…" : "", "ok").done(3600);
+      log("Finalize #" + c.id + " · honest, bond returned to " + esc(c.who), "ok", blk);
+      try { c.info = CH.parseInfo(await CH.qeval("ClaimInfo(" + c.id + ")")); } catch (e) { /* ignore */ }
+      paintCard(c); head(); refreshBal(); addXP(10, "claim settled");
+      say("<b class=\"mint\">Finalized.</b> The bond went back to " + esc(c.who) + ".");
+      busy = false; setCTA("Next claim →", nextClaim, "sun");
+    } catch (e) {
+      busy = false; ts.set("Finalize not sent", String(e.message || e).slice(0, 90), "bad").done(4000);
+      setCTA("Finalize with Adena", () => finalize(c), "sun");
+    }
+  }
+
+  // ---------- payout: real balance change, coins, confetti ----------
+  async function payout(c, net, from, blk) {
+    const po = $("payout"); $("po-amt").textContent = "+0.000"; $("po-blk").textContent = "#" + Number(blk).toLocaleString("en-US");
+    const bondN = parseFloat(c.bond) || 0;
+    $("po-sub").textContent = "bond " + c.bond + " − gas & storage " + Math.max(0, bondN - net).toFixed(3) + " GNOT · your real balance change on " + CH.NETS[CH.net()].name;
     po.hidden = false; sfx.win(); buzz([40, 30, 40, 30, 120]); confetti();
-    countTo($("po-amt"), 0, net, 900, 3, "+"); setTimeout(() => { $("po-amt").textContent = "+" + net.toFixed(3); }, RM ? 0 : 950);
+    countTo($("po-amt"), 0, net, 900, 3, "+"); setTimeout(() => { $("po-amt").textContent = (net >= 0 ? "+" : "") + net.toFixed(3); }, RM ? 0 : 950);
     await sleep(900);
     const src = po.querySelector(".amt").getBoundingClientRect(), dst = $("wallet").getBoundingClientRect();
     const n = RM ? 0 : 8;
@@ -459,7 +587,7 @@
         { duration: 650 + i * 70, easing: "cubic-bezier(.5,-0.35,.4,1)", fill: "forwards" });
       a.onfinish = () => { co.remove(); sfx.coin(i); const w = $("wallet"); w.classList.remove("bump"); void w.offsetWidth; w.classList.add("bump"); };
     }
-    countTo($("bal"), from, me.bal, 1300, 3);
+    if (bal != null) countTo($("bal"), from, bal / 1e6, 1300, 3);
     await sleep(1500);
     po.hidden = true;
   }
@@ -479,14 +607,38 @@
     requestAnimationFrame(go);
   }
 
+  // ---------- intro: what is on chain right now ----------
+  function intro() {
+    if (!CH) return;
+    const n = CH.NETS[CH.net()].name, open = claims.filter(s_open).length, el = $("live-note"), go = $("go");
+    $("feed-net").textContent = CH.net() === "mainnet" ? "mainnet" : "Onyx";
+    if (open) {
+      el.innerHTML = "<b>" + open + " open claim" + (open > 1 ? "s" : "") + " on " + esc(n) + "</b> right now. Everything here is real: claims are read from the realm, the trace is downloaded from the proposer's URL, and your <code>Challenge</code> is a transaction you sign in Adena.";
+      go.querySelector("span").textContent = "Hunt a live claim"; go.onclick = () => { ac(); const c = claims.find(s_open); if (c) select(c); };
+    } else {
+      el.innerHTML = "<b>No open claims on " + esc(n) + " right now:</b> every claim has been settled. Scan a settled one from the list to replay how it was judged, " +
+        (CH.net() === "mainnet" ? "switch to Onyx testnet, " : "") + "or post a claim yourself. Everything here is real: claims come from the realm and transactions are signed in Adena.";
+      go.querySelector("span").textContent = "Post a claim"; go.onclick = () => { show("chain"); $("tab-create").click(); };
+    }
+  }
+
   // ---------- boot ----------
   function redraw() { if (cur && last && !$("work").hidden) { drawBoard(last[0], last[1]); if (cur.st) drawStrip(cur.st); } }
   const ro = new ResizeObserver(() => redraw()); ro.observe($("bd"));
-  $("go").onclick = () => { ac(); const c = claims.find((x) => x.status === "open" && x.liar) || claims[0]; if (c) select(c); };
   $("next").onclick = nextClaim;
-  // first claims arrive one by one; the first liar is guaranteed for the onboarding button
-  spawn(true);
-  setTimeout(() => spawn(false), RM ? 0 : 700);
-  setTimeout(() => spawn(true), RM ? 0 : 1400);
-  scheduleSpawn();
+  $("go").onclick = () => { ac(); const c = claims.find(s_open); if (c) select(c); };
+  function reset() {
+    tok++; cur = null; busy = false; claims = []; $("feed").innerHTML = "";
+    $("work").hidden = true; $("intro").hidden = false;
+    loadMe(); refreshBal(); load(false);
+  }
+  function boot() {
+    if (CH || !window.FalsisChain) return;
+    CH = window.FalsisChain;
+    CH.onNet(() => reset());
+    CH.onWallet(() => { loadMe(); refreshBal(); claims.forEach((c) => { if (c.page) details(c).catch(() => {}); }); });
+    setInterval(() => { if (!document.hidden) refreshBal(); }, 20000);
+  }
+  document.addEventListener("falsis:chain", boot);
+  boot();
 })();
