@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Deploys Falsis in dependency order: p/life -> p/trace -> r/arena.
+# Deploys Falsis in dependency order: p/life -> p/trace -> p/replay -> r/arena -> r/arena2.
+# PKGS picks the packages (default "life trace replay"; replay is the game-replay use case).
+# REALMS picks the realms (default "arena arena2"; arena2 adds the data-availability calls).
 # Works on Linux and macOS (bash 3.2+, perl).
 #
 #   ADDR=g1... KEY=mykey NET=testnet ./scripts/deploy.sh             # deploy to Onyx
@@ -20,6 +22,8 @@ MAXDEP="${MAXDEP:-8000000ugnot}"   # cap on the storage deposit per package
 WAIT="${WAIT:-600}"                # seconds to wait for each activation
 POLL="${POLL:-10}"                 # seconds between status queries
 SIMULATE="${SIMULATE:-0}"
+PKGS="${PKGS:-life trace replay}"
+REALMS="${REALMS:-arena arena2}"
 KEY_PASSWORD_FILE="${KEY_PASSWORD_FILE:-}"  # optional: read the key password from this file
 
 case "$NET" in
@@ -41,9 +45,8 @@ grep -rl YOURADDR "$BUILD" | while read -r f; do perl -pi -e "s/YOURADDR/$ADDR/g
 
 if [ "$NET" = mainnet ] && [ "$SIMULATE" != 1 ]; then
   echo "About to publish PERMANENT mainnet paths:"
-  echo "  gno.land/p/$ADDR/falsis/life"
-  echo "  gno.land/p/$ADDR/falsis/trace"
-  echo "  gno.land/r/$ADDR/falsis/arena"
+  for p in $PKGS; do echo "  gno.land/p/$ADDR/falsis/$p"; done
+  for r in $REALMS; do echo "  gno.land/r/$ADDR/falsis/$r"; done
   printf "Type 'yes' to continue: "; read -r ok; [ "$ok" = yes ] || exit 1
 fi
 
@@ -170,9 +173,8 @@ deploy() { # kind name
   verify_source "$path" "$BUILD/$1/$2"
 }
 
-deploy p life
-deploy p trace
-deploy r arena
+for p in $PKGS; do deploy p "$p"; done
+for r in $REALMS; do deploy r "$r"; done
 echo
 if [ "$SIMULATE" = 1 ]; then
   echo "Simulation only: nothing was broadcast. Note GAS USED and the storage deposit above."
@@ -181,5 +183,5 @@ if [ "$SIMULATE" = 1 ]; then
     exit 1
   fi
 else
-  echo "Arena: $WEB/r/$ADDR/falsis/arena"
+  for r in $REALMS; do echo "Realm: $WEB/r/$ADDR/falsis/$r"; done
 fi

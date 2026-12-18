@@ -73,6 +73,19 @@ Runs 2 and 3 were made by `scripts/bench_onyx.sh` (raw rows with tx hashes: [`on
 
 After all runs: 9 claims, 6 slashed, 3 final, 0 GNOT locked.
 
+## arena2 and p/replay (2026-12-18)
+
+Two more packages, published with `scripts/deploy.sh` (`REALMS=arena2`, `PKGS="life trace replay"`); both auto-enabled on Onyx and their on-chain source matches the local build.
+
+| Package | Block | Gas used | Tx hash |
+|---|---|---|---|
+| `r/…/falsis/arena2` (data availability) | 1938096 | 38,341,157 | `SGwz4CN21Bmku9hdz3FOLAA42xfKh6AB9qCACOTySas=` |
+| `p/…/falsis/replay` (game replays) | 1938311 | 10,832,757 | `4ETKKZ01G7DUKLtWZDSQAnaHDlLuR4cCwbFd5MVHAGE=` |
+
+arena2 demo, traces withheld on purpose: claim #1 bisected in 10 requests and slashed at 617, claim #2 slashed by timeout (`SlashSilent`), claim #3 answered a spot check and was finalized. Every transaction: [`DATA_AVAILABILITY.md`](../DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18).
+
+Onyx totals across both realms: 12 claims, 8 slashed (one of them by timeout), 4 final, 0 GNOT locked.
+
 ## Bench (simulation only, nothing broadcast)
 
 | Call | Gas used | Result |

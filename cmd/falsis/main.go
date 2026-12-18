@@ -8,6 +8,8 @@
 //	falsis watch   -trace trace.json -claim 1
 //	falsis seed    acorn
 //	falsis bench   -seed rpentomino -gens 64
+//	falsis reveal  -trace trace.json -claim 1 -pkg .../arena2
+//	falsis bisect  -claim 1 -pkg .../arena2
 package main
 
 import (
@@ -126,6 +128,10 @@ func main() {
 		fmt.Println(b.Hex())
 	case "bench":
 		bench(os.Args[2:])
+	case "reveal":
+		reveal(os.Args[2:])
+	case "bisect":
+		bisect(os.Args[2:])
 	default:
 		usage()
 	}
@@ -137,7 +143,9 @@ func usage() {
   falsis watch   -trace trace.json [-claim ID] [-offline]
   falsis seed    <pattern>          (rpentomino, acorn, diehard, glider, gosper, random:<n>)
   falsis bench   -seed <pattern> -gens N
-network flags (propose/watch/bench): -net testnet|mainnet (default testnet) -pkg -key -gas -fee -max-deposit
+  falsis reveal  -trace trace.json -claim ID [-gen G]   (arena2: answer a data request)
+  falsis bisect  -claim ID                               (arena2: find the lie without the trace)
+network flags (propose/watch/bench/reveal/bisect): -net testnet|mainnet (default testnet) -pkg -key -gas -fee -max-deposit
 exit codes: 0 ok / nothing to challenge, 1 error (refused, mismatch, RPC failure), 2 usage, 3 fraud found (Challenge printed)`)
 	os.Exit(2)
 }

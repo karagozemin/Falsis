@@ -17,4 +17,4 @@ cp -R "$ROOT/gno/." "$OUT/"
 grep -rl YOURADDR "$OUT" | while read -r f; do perl -pi -e "s/YOURADDR/$NS/g" "$f"; done
 cd "$OUT"
 echo "gno test under namespace $NS"
-gno test ./p/life ./p/trace ./r/arena -v "$@"
+gno test ./p/life ./p/trace ./p/replay ./r/arena ./r/arena2 -v "$@"

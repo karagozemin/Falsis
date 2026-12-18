@@ -18,9 +18,9 @@
   const state = { net: "testnet", pkgStatus: {}, seed: F.empty(), trace: null, playing: false, claimView: null, calls: {} };
 
   // ---------- RPC ----------
-  async function abci(path, data) {
+  async function abci(path, data, net) {
     const body = { jsonrpc: "2.0", id: 1, method: "abci_query", params: { path, data: btoa(unescape(encodeURIComponent(data))) } };
-    const res = await fetch(NETS[state.net].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const res = await fetch(NETS[net || state.net].rpc, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error("RPC HTTP " + res.status);
     const j = await res.json();
     if (j.error) throw new Error(j.error.message || "RPC error");
@@ -338,9 +338,9 @@
   }
 
   // ---------- leaf strip: every generation lights up as it is checked ----------
-  function leafStrip(box, total, bad) {
-    box.innerHTML = '<div class="stripbox"><div class="striphead"><span>Trace · ' + total.toLocaleString("en-US") + ' leaves</span><span id="lstrip-c" class="mono">0</span></div><canvas id="lstrip"></canvas></div>';
-    const cv = $("lstrip"), cols = Math.min(103, total), rows = Math.ceil(total / cols), d = Math.min(2, window.devicePixelRatio || 1);
+  function leafStrip(box, total, bad, frames) {
+    box.innerHTML = '<div class="stripbox"><div class="striphead"><span>Trace · ' + total.toLocaleString("en-US") + ' leaves</span><span class="lcount mono">0</span></div><canvas class="lstrip"></canvas></div>';
+    const cv = box.querySelector(".lstrip"), cnt = box.querySelector(".lcount"), cols = Math.min(103, total), rows = Math.ceil(total / cols), d = Math.min(2, window.devicePixelRatio || 1);
     cv.style.aspectRatio = cols + " / " + rows;
     const W = Math.round(cv.clientWidth * d), H = Math.round(W * rows / cols); cv.width = W; cv.height = H;
     const x = cv.getContext("2d"), tw = W / cols, th = H / rows, g = Math.max(1, tw * 0.18);
@@ -351,16 +351,106 @@
         x.fillStyle = i < n ? C.alive : final && i === bad ? C.red : "#2b3657";
         x.fillRect((i % cols) * tw + g / 2, Math.floor(i / cols) * th + g / 2, tw - g, th - g);
       }
-      $("lstrip-c").textContent = n.toLocaleString("en-US") + " / " + total.toLocaleString("en-US") + (final && bad >= 0 ? " · generation " + bad + " breaks the rules" : final ? " · all valid" : "");
-      $("lstrip-c").style.color = final ? (bad >= 0 ? C.red : C.alive) : "";
+      cnt.textContent = n.toLocaleString("en-US") + " / " + total.toLocaleString("en-US") + (final && bad >= 0 ? " · generation " + bad + " breaks the rules" : final ? " · all valid" : "");
+      cnt.style.color = final ? (bad >= 0 ? C.red : C.alive) : "";
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(upto, true); return Promise.resolve(); }
     return new Promise((done) => {
-      let n = 0; const stepN = Math.max(1, Math.ceil(upto / 60));
+      let n = 0; const stepN = Math.max(1, Math.ceil(upto / (frames || 60)));
       const tick = () => { n = Math.min(upto, n + stepN); paint(n, false); if (n < upto) requestAnimationFrame(tick); else { paint(n, true); if (bad >= 0) { box.firstChild.classList.add("hit"); } done(); } };
       requestAnimationFrame(tick);
     });
   }
+
+  // ---------- 30-second proof tour: no wallet, no install, mainnet data ----------
+  // Re-derives the fraud proof for a real slashed mainnet claim in the browser
+  // and compares it with the verdict the realm recorded on-chain.
+  const TOUR = { net: "mainnet", id: 3, tx: "RPOG8KmBvrdJkgtZ7squK8hexCJe96EDcSQgHviGLuI=" };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  function pathOK(rootHex, leaf, index, pathHex) {
+    let h = leaf, i = index;
+    for (let k = 0; k < pathHex.length; k += 64) {
+      const sib = F.fromHex(pathHex.slice(k, k + 64));
+      h = i % 2 === 0 ? F.nodeHash(h, sib) : F.nodeHash(sib, h); i = Math.floor(i / 2);
+    }
+    return F.toHex(h) === rootHex;
+  }
+  let touring = false;
+  async function runTour() {
+    if (touring) return; touring = true;
+    const el = $("tour"), list = $("tour-steps"), stage = $("tour-stage"), end = $("tour-end");
+    list.innerHTML = ""; stage.innerHTML = ""; end.hidden = true; $("tour-close").hidden = true;
+    el.hidden = false; void el.offsetWidth; el.classList.add("show");
+    const n = NETS[TOUR.net], t0 = performance.now();
+    const step = (text) => { const li = document.createElement("li"); li.className = "run"; li.innerHTML = "<span class=\"ic\"></span><span class=\"tx\"></span>"; li.querySelector(".tx").textContent = text; list.appendChild(li); return { ok: (t) => { li.className = "ok"; if (t) li.querySelector(".tx").textContent = t; }, bad: (t) => { li.className = "bad"; li.querySelector(".tx").textContent = t; } }; };
+    const fail = (st, msg) => { st.bad(msg); $("tour-close").hidden = false; touring = false; };
+    try {
+      let st = step("Reading claim #" + TOUR.id + " from Gno.land mainnet…");
+      let info, page;
+      try {
+        const raw = (await abci("vm/qeval", PKG + ".ClaimInfo(" + TOUR.id + ")", TOUR.net)).trim().match(/^\(([\s\S]*) string\)$/);
+        info = parseInfo(JSON.parse(raw[1])); page = await abci("vm/qrender", PKG + ":claim/" + TOUR.id, TOUR.net);
+      } catch (e) { return fail(st, "Could not read mainnet: " + e.message); }
+      const proposer = (page.match(/\| Proposer \| (g1[0-9a-z]+) \|/) || [])[1] || "?";
+      const uri = (page.match(/\| Published trace \| (\S+) \|/) || [])[1];
+      st.ok("Claim #" + TOUR.id + " on mainnet: " + info.gens.toLocaleString("en-US") + " generations, root " + info.root.slice(0, 10) + "…, proposer " + proposer.slice(0, 9) + "…");
+      await sleep(900);
+
+      st = step("Downloading the proposer's published trace…");
+      let tf; try { const r = await fetch(uri); if (!r.ok) throw new Error("HTTP " + r.status); tf = await r.json(); } catch (e) { return fail(st, "Trace unavailable: " + e.message); }
+      if (tf.root !== info.root || tf.gens !== info.gens || tf.seed !== info.seed) return fail(st, "The published trace does not match the on-chain claim.");
+      st.ok("Trace downloaded: " + tf.leaves.length.toLocaleString("en-US") + " leaf hashes, root matches the chain");
+      await sleep(700);
+
+      st = step("Recomputing all " + tf.gens.toLocaleString("en-US") + " generations in your browser…");
+      await sleep(30);
+      const c0 = performance.now(); const res = F.check(tf); const ms = Math.round(performance.now() - c0);
+      stage.innerHTML = '<div id="tour-strip"></div>';
+      await leafStrip($("tour-strip"), res.gens + 1, res.ok ? -1 : res.firstBad, 150);
+      if (res.ok) return fail(st, "Every generation checks out: nothing to prove.");
+      const g = res.firstBad;
+      st.ok("Recomputed " + tf.gens.toLocaleString("en-US") + " generations in " + ms.toLocaleString("en-US") + " ms. First broken step: generation " + g);
+      await sleep(600);
+
+      st = step("Showing the lie…");
+      const grid = document.createElement("div"); grid.className = "grid3";
+      grid.appendChild(boardFigure(res.prev, "Generation " + (g - 1) + ": committed, correct"));
+      grid.appendChild(boardFigure(res.honest, "Generation " + g + ": what the rules say"));
+      grid.appendChild(boardFigure(res.honest, "Generation " + g + ": what the proposer claimed", { color: C.dim, diff: res.diff, claimed: res.claimed }));
+      stage.appendChild(grid);
+      st.ok((res.diff ? res.diff.length : 1) + " cell" + (res.diff && res.diff.length === 1 ? "" : "s") + " wrong at generation " + g + ", circled in red");
+      await sleep(2200);
+
+      st = step("Building the fraud proof…");
+      const leafPrev = F.leafHash(g - 1, res.prev), leafG = F.fromHex(tf.leaves[g]);
+      const pOK = pathOK(info.root, leafPrev, g - 1, res.prevPath) && pathOK(info.root, leafG, g, res.claimedPath);
+      const stepWrong = F.toHex(F.leafHash(g, res.honest)) !== tf.leaves[g];
+      if (!pOK || !stepWrong) return fail(st, "The proof does not verify locally.");
+      const depth = res.prevPath.length / 64, proofBytes = 512 + 32 + 2 * depth * 32, full = (tf.gens + 1) * 512;
+      stage.insertAdjacentHTML("beforeend", '<div class="tour-proof"><div><b>' + proofBytes.toLocaleString("en-US") + ' B</b><span>the proof: board ' + (g - 1) + ', leaf ' + g + ', two ' + depth + '-hash Merkle paths</span></div><div><b>' + full.toLocaleString("en-US") + ' B</b><span>the whole computation: ' + (tf.gens + 1).toLocaleString("en-US") + ' boards</span></div><div><b>1 of ' + tf.gens.toLocaleString("en-US") + '</b><span>steps the chain re-runs to settle it</span></div></div>');
+      st.ok("Proof built and checked: both Merkle paths lead to the on-chain root, and Step(" + (g - 1) + ") ≠ claimed " + g);
+      await sleep(2000);
+
+      st = step("Comparing with the verdict recorded on Gno.land mainnet…");
+      const cg = +((page.match(/Fraud proven at generation (\d+)/) || [])[1] || -1);
+      const blk = (page.match(/at block (\d+)/) || [])[1] || "?";
+      const winner = (page.match(/bond to (g1[0-9a-z…]+)/) || [])[1] || "?";
+      const cdiff = +((page.match(/\*\*(\d+)\*\* cell\(s\) disagree/) || [])[1] || -1);
+      const same = info.status === "slashed" && cg === g && (!res.diff || cdiff === res.diff.length);
+      if (!same) return fail(st, "Mainnet says: status " + info.status + ", generation " + cg + ". It does not match.");
+      st.ok("Mainnet agrees: claim slashed at generation " + cg + ", block " + blk + ", " + cdiff + " cell differs, bond paid to " + winner);
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      end.innerHTML = '<div class="tour-verdict"><div><small>Your browser</small><b>generation ' + g + '</b></div><div class="eq">=</div><div><small>Gno.land mainnet</small><b>generation ' + cg + '</b></div></div>' +
+        '<p class="muted small">Proposer <span class="mono">' + esc(proposer) + '</span> lied; a second wallet, the watcher <span class="mono">' + esc(winner) + '</span>, found it with its own copy of the trace, proved it in one transaction (<span class="mono">' + esc(TOUR.tx) + '</span>) and took the bond. Both are the Falsis team\'s demo wallets; the lie is deliberate demo data. You just re-checked it yourself in ' + secs + ' s, with no wallet.</p>' +
+        '<div class="actions"><a class="btn primary" target="_blank" rel="noopener" href="' + n.web + "/r/" + ADDR + "/falsis/arena:claim/" + TOUR.id + '">See it on gno.land ↗</a><button class="btn" id="tour-hunt">Catch a liar yourself</button><button class="btn" id="tour-again">Run again</button></div>';
+      end.hidden = false; $("tour-close").hidden = false;
+      $("tour-hunt").onclick = () => { closeTour(); const b = document.querySelector('.views [data-view="hunt"]'); if (b) b.click(); setTimeout(() => { const go = $("go"); if (go && !go.closest("[hidden]")) go.click(); }, 150); };
+      $("tour-again").onclick = () => { touring = false; runTour(); };
+      end.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      confetti();
+    } finally { touring = false; }
+  }
+  function closeTour() { const el = $("tour"); el.classList.remove("show"); setTimeout(() => (el.hidden = true), 200); if (/tour/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
 
   // ---------- success sheet ----------
   function sheet(kind, title, sub, detail) {
@@ -471,6 +561,9 @@
     paintWallet(); setTimeout(paintWallet, 800); // Adena injects after load
     $("wallet-btn").onclick = () => connect().catch((e) => txbox(esc(e.message), "bad"));
     $("txbox").onclick = () => ($("txbox").hidden = true);
+    document.querySelectorAll("[data-tour]").forEach((b) => (b.onclick = runTour));
+    $("tour-close").onclick = closeTour;
+    $("tour").addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("tour-close").hidden) closeTour(); });
     $("sh-ok").onclick = () => { $("sheet").classList.remove("show"); setTimeout(() => ($("sheet").hidden = true), 200); };
     setInterval(() => { if (!document.hidden) refreshStatus(); }, 5000); // live block height
     document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { selectTab(b.dataset.go); if (b.dataset.demo) $("demo-lie").click(); window.scrollTo(0, 0); }));
@@ -492,6 +585,7 @@
       if ($("w-out").textContent.trim()) $("w-out").scrollIntoView({ behavior: "smooth", block: "start" });
     }
     if (p.get("demo") && state.tab === "create") $("demo-lie").click();
+    if (p.has("tour")) runTour();
   }
   init();
 })();

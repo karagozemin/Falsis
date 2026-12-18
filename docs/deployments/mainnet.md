@@ -58,6 +58,28 @@ The deployer balance went from 7,147,800 to 4,410,800 ugnot: −2,737,000 ugnot,
 
 Final state: 2 claims, 0 open, 1 slashed, 1 final, 0 GNOT locked, 1 GNOT slashed. Claim pages: [#1 slashed at 617](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/1) · [#2 final](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/2).
 
+### Two wallets: Alice lies, Bob catches her (claim #3)
+
+A controlled demo with two different wallets, both owned by the Falsis team. The lie is deliberate demo data; what is real is that a second wallet, with no help from the first, found it from the public trace and was paid by the realm.
+
+- **Alice** (proposer): `g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz`
+- **Bob** (watcher): `g1eq02erdfs0d2vfu44wy9zntk3h5ask4r7twzuf`
+
+| Step | Who | Block | Gas used | Total tx cost | Tx hash |
+|---|---|---|---|---|---|
+| `OpenClaim`: R-pentomino, 1,024 gens, lie at generation 617, 1 GNOT bond | Alice | 2360582 | 40,068,779 | 1,228,800 ugnot | `OlkEbQcFk6VGcMKgBL+G1BsdRQ3ByOxSXG644uaMeII=` |
+| Bob downloads `lie.json` from the claim's public trace URI, `falsis watch -net mainnet -key bob`: trace matches claim #3, **FRAUD at generation 617**, exit code 3 | Bob | — | — | — | — |
+| `Challenge` at 617, full board, `ClaimSlashed`, bond paid to Bob | Bob | 2360590 | 45,762,891 | 142,700 ugnot (storage 42,700) | `RPOG8KmBvrdJkgtZ7squK8hexCJe96EDcSQgHviGLuI=` |
+
+| Balance | Before | After | Change |
+|---|---|---|---|
+| Bob | 2,000,000 ugnot | 2,857,300 ugnot | **+857,300** (bond − 142,700 tx cost) |
+| Alice | 4,410,800 ugnot | 2,182,000 ugnot | −2,228,800 (lost bond + 1,228,800 tx cost) |
+
+Page: [claim #3, slashed at 617, bond to g1eq02er…wzuf](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/3). The web app's *Prove it in 30 seconds* tour (https://falsis.vercel.app/#tour) re-checks this claim in the browser, with no wallet, and compares its verdict with the chain.
+
+Final state after both demos: 3 claims, 0 open, 2 slashed, 1 final, 0 GNOT locked.
+
 **Rejected calls** (simulated against live mainnet state, nothing broadcast):
 
 | Call | Claim state | Realm answer |
@@ -71,4 +93,4 @@ Final state: 2 claims, 0 open, 1 slashed, 1 final, 0 GNOT locked, 1 GNOT slashed
 
 **Mainnet matches Onyx.** `Challenge` used 45,744,929 gas on mainnet against an Onyx median of 45,753,132 (−0.02%); `OpenClaim` 40.0M and 39.9M, inside the Onyx range of 39.9M–41.4M; storage fees match the Onyx runs. The Onyx measurements in the README therefore hold for mainnet.
 
-The web app reads both claims on mainnet (https://falsis.vercel.app/#net=mainnet) and its *Verify* view, run on claim #1, matches the trace to the on-chain claim and finds the lie at generation 617.
+The web app reads all three claims on mainnet (https://falsis.vercel.app/#net=mainnet) and its *Verify* view, run on claim #1, matches the trace to the on-chain claim and finds the lie at generation 617.

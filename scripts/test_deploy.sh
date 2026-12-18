@@ -71,12 +71,12 @@ run_case() { # name status want_exit want_maketx [extra env...]
 }
 
 run_case live                live                0 0
-run_case absent              absent              0 3
+run_case absent              absent              0 5
 run_case unknown             unknown             1 0
-run_case unknown_then_absent unknown-then-absent 0 3
+run_case unknown_then_absent unknown-then-absent 0 5
 run_case inert_timeout       inert               1 0
 mkdir -p "$WORK/simfail"; touch "$WORK/simfail/simfail"
-run_case simfail             absent              1 3 SIMULATE=1
+run_case simfail             absent              1 5 SIMULATE=1
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
