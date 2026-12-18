@@ -10,7 +10,7 @@
     mainnet: { name: "Mainnet", chain: "gnoland-1", rpc: "https://rpc.gno.land", remote: "https://rpc.gno.land:443", web: "https://gno.land" },
     testnet: { name: "Onyx testnet", chain: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land", remote: "https://rpc.onyx.testnets.gno.land:443", web: "https://onyx.testnets.gno.land" },
   };
-  const C = { bg: "#0c0c0e", grid: "#18181c", alive: "#e8e8ea", dim: "#4a4a52", red: "#f0525f", green: "#3fb68b" };
+  const C = { bg: "#0B0F1A", grid: "#161D30", alive: "#3CF2A6", dim: "#1d6e53", red: "#FF3D7F", green: "#4CC9FF" };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const SAFE = /^[A-Za-z0-9._:\/@+-]+$/;
@@ -350,11 +350,11 @@
     const paint = (n, final) => {
       x.clearRect(0, 0, W, H);
       for (let i = 0; i < total; i++) {
-        x.fillStyle = i < n ? C.green : final && i === bad ? C.red : i === bad && final === false ? C.grid : "#202026";
+        x.fillStyle = i < n ? C.alive : final && i === bad ? C.red : "#2b3657";
         x.fillRect((i % cols) * tw + g / 2, Math.floor(i / cols) * th + g / 2, tw - g, th - g);
       }
       $("strip-c").textContent = n.toLocaleString("en-US") + " / " + total.toLocaleString("en-US") + (final && bad >= 0 ? " · generation " + bad + " breaks the rules" : final ? " · all valid" : "");
-      $("strip-c").style.color = final ? (bad >= 0 ? C.red : C.green) : "";
+      $("strip-c").style.color = final ? (bad >= 0 ? C.red : C.alive) : "";
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(upto, true); return Promise.resolve(); }
     return new Promise((done) => {
@@ -374,14 +374,14 @@
   function confetti() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const cv = $("confetti"), x = cv.getContext("2d"), d = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = innerWidth * d; cv.height = innerHeight * d; cv.hidden = false;
-    const cols = ["#3fb68b", "#e8e8ea", "#f0525f", "#e0a84a", "#7c9cf5"], ps = [];
+    cv.width = innerWidth * d; cv.height = innerHeight * d;
+    const cols = ["#3CF2A6", "#FF3D7F", "#FFD23F", "#4CC9FF", "#ffffff"], ps = [];
     for (let i = 0; i < 140; i++) ps.push({ x: cv.width / 2, y: cv.height * 0.42, vx: (Math.random() - 0.5) * 24 * d, vy: (-Math.random() * 20 - 6) * d, s: (3 + Math.random() * 5) * d, c: cols[i % cols.length], r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4 });
     const t0 = performance.now();
     const go = (t) => {
       x.clearRect(0, 0, cv.width, cv.height);
       for (const p of ps) { p.vy += 0.65 * d; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }
-      if (t - t0 < 2400) requestAnimationFrame(go); else { x.clearRect(0, 0, cv.width, cv.height); cv.hidden = true; }
+      if (t - t0 < 2400) requestAnimationFrame(go); else x.clearRect(0, 0, cv.width, cv.height);
     };
     requestAnimationFrame(go);
   }
@@ -445,7 +445,7 @@
   });
 
   // ---------- tabs, hash, copy ----------
-  const TABS = ["arena", "create", "watch", "docs"];
+  const TABS = ["arena", "create", "watch", "docs"].filter((t) => document.getElementById("tab-" + t));
   function selectTab(name) {
     TABS.forEach((t) => { $("tab-" + t).setAttribute("aria-selected", t === name); $(t).hidden = t !== name; });
     state.tab = name; saveHash();
