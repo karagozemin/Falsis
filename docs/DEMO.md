@@ -1,34 +1,34 @@
-# Demo video script (90–120 s, English)
+# Demo video script (about 105 s, English, captions + light music)
 
-Record on **Onyx** (where the demo claims live) and keep the network label visible; mainnet is live with the same packages. Use only your own demo wallets. The lie is deliberate demo data.
+Recorded from the live site and the live chains. The two wallets are the Falsis team's own demo wallets and every lie is deliberate demo data; captions say so.
 
-Tabs to open beforehand:
-
-1. Web app, Onyx: https://falsis.vercel.app/#net=testnet
-2. Claim #2 in the app: https://falsis.vercel.app/#net=testnet&claim=2
-3. Watch claim #2: https://falsis.vercel.app/#net=testnet&tab=watch&watch=2
-4. gnoweb: https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/2
-5. Tx table: https://github.com/karagozemin/Falsis/blob/main/docs/deployments/onyx.md
-
-| Time | Screen | Narration |
+| Time | Screen | Caption |
 |---|---|---|
-| 0–12 s | App, Arena tab, "Onyx testnet" label, counters | "Long computations are expensive to run on-chain. Off-chain results need verification. This is Falsis." |
-| 12–28 s | Create claim → "Try the demo lie (gen 617)": seed, root, OpenClaim command | "A proposer runs 1,024 generations off-chain and commits to every one of them, first and last board included, with a Merkle root and a GNOT bond." |
-| 28–45 s | Watch tab for claim 2: checklist turns green, then "Fraud at generation 617" | "A watcher recomputes independently, checks the trace against the claim on-chain, and finds the first invalid transition." |
-| 45–65 s | Terminal: `falsis watch … -claim 2` output and the Challenge tx in `onyx.md` | "Gno verifies two Merkle paths and recomputes just one generation: about 46 million gas. All 1,024 generations do not even fit in a block." |
-| 65–85 s | Claim #2 page: "Fraud proven at generation 617", circled cell, bond paid to the challenger | "The wrong claim is rejected and the bond is paid to the challenger. An honest claim simply finalizes and the bond comes back." |
-| 85–105 s | README: gas table, assumptions; mainnet status banner | "Security assumes available trace data and an honest watcher. Everything is open source and measured; the same packages are live on mainnet." |
+| 0–8 s | https://falsis.vercel.app hero | "Compute 1,024 steps off-chain. Prove a lie in one." · "Falsis makes expensive computations independently verifiable on Gno.land." |
+| 8–26 s | *Prove it in 30 seconds* tour on mainnet claim #3 | reads the claim from mainnet → downloads the public trace, root matches → recomputes 1,024 generations, first broken step 617 → the wrong cell circled → the 1,248-byte proof → "Your browser's verdict matches the real mainnet transaction: generation 617" |
+| 26–41 s | gno.land, `arena:claim/3` | Two wallets on mainnet: Alice opened a lying claim with a 1 GNOT bond; Bob found it from the public trace and took the bond; the realm draws the verdict with `Render()` |
+| 41–58 s | Hunt | scan a claim, tap the wrong cell, hold to build the proof, submit: +0.856 GNOT |
+| 58–64 s | How it works, gas bars | 1,024 generations on-chain run out of gas; one proof costs 1.5% of a block |
+| 64–82 s | How it works, bisection demo, then Onyx `arena2:claim/2` | trace withheld: any leaf can be demanded, 10 requests pin 617, then the one-step `Challenge`; a silent proposer is slashed ("data withheld") |
+| 82–96 s | How it works, game replay | a forged high score (+50 at tick 700) proven by re-running 1 tick of 1,024 |
+| 96–106 s | numbers, hero | 15 claims, 10 lies slashed, 5 honest claims finalized, 0 bonds stuck · falsis.vercel.app · github.com/karagozemin/Falsis |
 
-To show a brand-new live challenge instead of claim #2:
+Tabs used:
+
+- https://falsis.vercel.app/#tour
+- https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/3
+- https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/2
+
+To reproduce a fresh two-wallet challenge from the terminal:
 
 ```bash
 cd cmd/falsis && go build -o falsis . && cd ../..
 P=gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
 ./cmd/falsis/falsis propose -seed rpentomino -gens 1024 -cheat 617 -window 300 \
-  -uri https://raw.githubusercontent.com/karagozemin/falsis/main/demo/lie.json -pkg $P -key falsis -out demo/lie.json
-# run the printed OpenClaim command, then:
-./cmd/falsis/falsis watch -trace demo/lie.json -claim <ID> -pkg $P -key bob
-# run the printed Challenge command
+  -uri https://raw.githubusercontent.com/karagozemin/falsis/main/demo/lie.json -pkg $P -key alice -out demo/lie.json
+# Alice runs the printed OpenClaim command; then Bob, with his own copy of the trace:
+./cmd/falsis/falsis watch -trace lie.json -claim <ID> -pkg $P -key bob
+# Bob runs the printed Challenge command
 ```
 
-The same lie with the same seed always produces the same root, so `demo/lie.json` already published in the repository matches it.
+With the trace withheld (`arena2`), Bob runs `falsis bisect -claim <ID> -pkg …/arena2` repeatedly instead, and Alice answers with `falsis reveal`.
