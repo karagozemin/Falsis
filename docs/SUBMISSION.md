@@ -5,7 +5,7 @@ Gnome Tavern Hackathon (DoraHacks #2470).
 ## Details (top of the form)
 
 - **Mainnet deployment link:** https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
-  *(all three packages are deployed on gnoland-1. Under mainnet's `inert` code policy each one is enabled by a package approver: `falsis/life` is already **live**; `falsis/trace` and `falsis/arena` are in the approver queue. The realm page and the app's Mainnet tab go live automatically once they are enabled; no redeploy is needed. Everything is fully running and demonstrated on Onyx today. See `docs/deployments/mainnet.md`)*
+  *(Falsis runs on Gno.land mainnet (gnoland-1) and Onyx testnet; the web app switches between both. Full demo with real slashes on Onyx: 9 claims, 6 lies slashed, 3 honest claims finalized.)*
 - **Mainnet realm path:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena`
   (packages: `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life`, `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace`)
 - **Testnet (live, full demo):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
