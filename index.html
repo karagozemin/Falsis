@@ -6,7 +6,13 @@
 <title>Falsis · Liar hunt</title>
 <meta name="description" content="Be the watcher. Catch proposers who lie about off-chain computation, prove it with one step on Gno.land, take their bond.">
 <meta name="theme-color" content="#0B0F1A">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Crect width='5' height='5' rx='1' fill='%230B0F1A'/%3E%3Crect x='2' y='1' width='1' height='1' fill='%233CF2A6'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%233CF2A6'/%3E%3Crect x='1' y='3' width='3' height='1' fill='%233CF2A6'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="Falsis-Logo.png">
+<link rel="apple-touch-icon" href="Falsis-Logo.png">
+<meta property="og:title" content="Falsis">
+<meta property="og:description" content="Catch proposers who lie about off-chain computation and slash them with one step on Gno.land.">
+<meta property="og:image" content="https://falsis.vercel.app/Falsis-Logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://falsis.vercel.app/Falsis-Logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -287,13 +293,15 @@ pre.cmd{background:#070a12;border:1px solid var(--line);border-radius:12px;paddi
 .sh-card .cta{width:100%}
 .topnet{flex:none}.topnet button{min-height:36px;padding:0 12px;font-size:13px;white-space:nowrap}
 @media(max-width:560px){.topnet{order:6;width:100%;display:flex}.topnet button{flex:1}}
+.brand img{width:34px;height:34px;border-radius:9px;display:block}
+.hero-logo{width:96px;height:96px;border-radius:24px;display:block;margin:0 auto -4px}
 footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:18px max(3vw,16px) calc(18px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#" id="home"><canvas id="logo" width="7" height="7" aria-hidden="true"></canvas><b>falsis</b></a>
+  <a class="brand" href="#" id="home"><img id="logo" src="Falsis-Logo.png" alt="" width="34" height="34"><b>falsis</b></a>
   <nav class="views" aria-label="Views">
     <button data-view="hunt" aria-current="true">Hunt</button>
     <button data-view="chain" aria-current="false">Chain</button>
@@ -316,6 +324,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
 
     <section class="pane insp" id="insp" aria-live="polite">
       <div class="intro" id="intro">
+        <img class="hero-logo" src="Falsis-Logo.png" alt="Falsis" width="96" height="96">
         <h1>Someone is <em>lying</em> about their math. Catch them.</h1>
         <p>Proposers post the result of a 1,024-step computation with a GNOT bond. Running it on-chain would never fit in a block, so nobody checks… except you. Find the one wrong step, prove it with a single on-chain step, and the bond is yours.</p>
         <div class="how">

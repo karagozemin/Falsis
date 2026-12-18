@@ -27,7 +27,6 @@
   if (["net", "tab", "claim", "watch", "demo"].some((k) => hp.has(k))) show("chain");
   else if (location.hash === "#learn") show("learn");
 
-  { const c = $("logo").getContext("2d"); c.fillStyle = COL.bg; c.fillRect(0, 0, 7, 7); c.fillStyle = COL.mint; [[1, 2], [2, 3], [3, 1], [3, 2], [3, 3]].forEach(([y, x]) => c.fillRect(x + 1, y + 1, 1, 1)); }
 
   // ---------- sound (synthesised, no files) ----------
   let AC = null, sound = true;
