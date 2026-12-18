@@ -7,7 +7,7 @@ Falsis is an optimistic verifiable-computation protocol for Gno.land, shown thro
 
 > **Testnet (Onyx, live):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
 > **Mainnet:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` (https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena). All three packages are published and **awaiting package approval** (mainnet's `inert` code policy): until an approver enables them the page does not render. Details: [`docs/deployments/mainnet.md`](docs/deployments/mainnet.md).
-> **Web app:** https://karagozemin.github.io/Falsis/ (live arena, create a claim, watch & challenge in the browser) · Source: https://github.com/karagozemin/Falsis
+> **Web app:** https://falsis.vercel.app (mirror: https://karagozemin.github.io/Falsis/): hunt liars in a practice arena, then read, create and challenge real claims · Source: https://github.com/karagozemin/Falsis
 >
 > Live demo on Onyx: an honest claim finalized, two lying claims (full board and hash only) slashed at generation 617, bonds paid to the challenger. Every transaction hash, gas figure and balance check is in [`docs/deployments/onyx.md`](docs/deployments/onyx.md).
 
@@ -115,12 +115,11 @@ Exit codes: `0` ok / nothing to challenge, `1` error (refused, mismatch, RPC fai
 
 ## Web app
 
-[`app/`](app/) is a static page, published at https://karagozemin.github.io/Falsis/. It reads the realm over JSON-RPC on mainnet or Onyx and has four tabs:
+[`app/`](app/) is a static app, published at https://falsis.vercel.app and https://karagozemin.github.io/Falsis/. It has three views:
 
-- **Arena:** live counters and claims; claim pages show the boards the realm renders.
-- **Create claim:** draw or pick a seed, compute the trace in the browser, download the trace file and copy the `OpenClaim` command.
-- **Watch & challenge:** load a claim's published trace, check it against `ClaimInfo` (fail-closed), recompute it, mark the first wrong generation and its cells, and copy the `Challenge` command.
-- **How it works:** the protocol and its security assumptions.
+- **Hunt:** a practice arena on the real engine. Simulated proposers post claims with bonds and challenge-window timers; you scan (recompute and hash all 1,025 generations), tap the broken cell, build the two Merkle paths and submit. The payout uses the measured Onyx cost (bond − 0.144 GNOT gas and storage). Nothing is sent to a chain.
+- **Chain:** the live realm over JSON-RPC, Onyx testnet by default with a mainnet switch. *Claims* lists counters and claim pages with the boards the realm renders; *Create claim* computes a trace in the browser, downloads the trace file and prints the `OpenClaim` command; *Verify & challenge* loads a claim's published trace, checks it against `ClaimInfo` (fail-closed), recomputes it, marks the first wrong generation and prints the `Challenge` command.
+- **How it works:** the protocol, measured gas and the security assumptions.
 
 It never asks for keys and never signs anything. Its engine (`app/falsis-core.js`) is checked against the Go CLI by `scripts/test_app_core.sh`: same trace file, same `OpenClaim` arguments, same `Challenge` arguments. Deep links: `#net=testnet&claim=2`, `#net=testnet&tab=watch&watch=2`, `#tab=create&demo=1`.
 

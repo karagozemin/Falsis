@@ -9,7 +9,7 @@ Gnome Tavern Hackathon (DoraHacks #2470).
 - **Mainnet realm path:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena`
   (packages: `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life`, `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace`)
 - **Testnet (live, full demo):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
-- **Web app:** https://karagozemin.github.io/Falsis/
+- **Web app:** https://falsis.vercel.app (mirror: https://karagozemin.github.io/Falsis/)
 - **Repository:** https://github.com/karagozemin/Falsis (Apache-2.0)
 
 ## Short description

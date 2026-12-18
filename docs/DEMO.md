@@ -4,9 +4,9 @@ Record on **Onyx** and keep the network label visible; mainnet is awaiting packa
 
 Tabs to open beforehand:
 
-1. Web app, Onyx: https://karagozemin.github.io/Falsis/#net=testnet
-2. Claim #2 in the app: https://karagozemin.github.io/Falsis/#net=testnet&claim=2
-3. Watch claim #2: https://karagozemin.github.io/Falsis/#net=testnet&tab=watch&watch=2
+1. Web app, Onyx: https://falsis.vercel.app/#net=testnet
+2. Claim #2 in the app: https://falsis.vercel.app/#net=testnet&claim=2
+3. Watch claim #2: https://falsis.vercel.app/#net=testnet&tab=watch&watch=2
 4. gnoweb: https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/2
 5. Tx table: https://github.com/karagozemin/Falsis/blob/main/docs/deployments/onyx.md
 
