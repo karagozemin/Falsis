@@ -31,4 +31,4 @@ P=gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
 # Bob runs the printed Challenge command
 ```
 
-With the trace withheld (`arena2`), Bob runs `falsis bisect -claim <ID> -pkg …/arena2` repeatedly instead, and Alice answers with `falsis reveal`.
+With the trace withheld (arena v2), Bob runs `falsis bisect -claim <ID> -pkg …/arena/v2` repeatedly instead, and Alice answers with `falsis reveal`.

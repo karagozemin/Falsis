@@ -1,6 +1,6 @@
 package main
 
-// Data availability (realm arena2). A proposer that withholds its trace can
+// Data availability (realm .../falsis/arena/v2). A proposer that withholds its trace can
 // still be caught: a watcher asks for one leaf at a time with RequestLeaf,
 // the proposer must answer with RevealLeaf (leaf + Merkle path) before the
 // request is due, or anyone can slash it with SlashSilent. Every answer is
@@ -8,8 +8,8 @@ package main
 // leaves ends at the first wrong generation with both Merkle paths already
 // on-chain, and the ordinary one-step Challenge finishes the job.
 //
-//	falsis reveal -trace trace.json -claim 3 -pkg .../arena2   (proposer)
-//	falsis bisect -claim 3 -pkg .../arena2                     (watcher, no trace needed)
+//	falsis reveal -trace trace.json -claim 3 -pkg .../arena/v2   (proposer)
+//	falsis bisect -claim 3 -pkg .../arena/v2                     (watcher, no trace needed)
 
 import (
 	"encoding/json"
@@ -26,7 +26,7 @@ import (
 	"falsis/internal/trace"
 )
 
-// requestBond must match arena2.RequestBond.
+// requestBond must match RequestBond in arena/v2.
 const requestBond = "100000ugnot"
 
 var qevalStr = regexp.MustCompile(`\("((?:[^"\\]|\\.)*)" string\)`)
@@ -150,8 +150,8 @@ func bisect(args []string) {
 	n := addNet(fs)
 	check(fs.Parse(args))
 	n.resolve()
-	if !strings.Contains(n.pkg, "arena2") {
-		fmt.Fprintln(os.Stderr, "# warning: bisect needs a realm with the data-availability calls (arena2)")
+	if !strings.HasSuffix(n.pkg, "/arena/v2") && !strings.HasSuffix(n.pkg, "arena2") && !strings.HasSuffix(n.pkg, "arena3") {
+		fmt.Fprintln(os.Stderr, "# warning: bisect needs a realm with the data-availability calls (.../falsis/arena/v2)")
 	}
 
 	c := readClaim(n, *claim)

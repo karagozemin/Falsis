@@ -14,7 +14,7 @@ Gnome Tavern Hackathon (DoraHacks #2470).
 - **Mainnet realm path:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena`
   (packages: `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life`, `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace`)
 - **Testnet (live, full demo):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
-- **Data availability (Onyx):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2
+- **Data availability (Onyx):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2
 - **Second use case, game replays (Onyx):** `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay
 - **Web app:** https://falsis.vercel.app (mirror: https://karagozemin.github.io/Falsis/)
 - **Repository:** https://github.com/karagozemin/Falsis (Apache-2.0)
@@ -37,7 +37,7 @@ What is in the repo:
 - `p/…/falsis/life`: bit-parallel 64×64 torus Life engine (B3/S23), canonical 512-byte encoding, SVG rendering. Pure, importable.
 - `p/…/falsis/trace`: domain-separated SHA-256 Merkle trace and the one-step fraud verifier. Pure, importable.
 - `r/…/falsis/arena`: claims, bonds, deadlines, payouts and a gnoweb UI drawn by `Render`.
-- `r/…/falsis/arena2`: `arena` plus data availability: `RequestLeaf`, `RevealLeaf`, `SlashSilent` (a silent proposer loses its bond; a binary search over revealed leaves pins the lie even when the trace is withheld).
+- `r/…/falsis/arena/v2`: `arena` plus data availability: `RequestLeaf`, `RevealLeaf`, `SlashSilent` (a silent proposer loses its bond; a binary search over revealed leaves pins the lie even when the trace is withheld). Request bonds are held in escrow: refunded to the watchers on a slash, paid to an honest proposer at `Finalize`.
 - `p/…/falsis/replay`: second use case, verifiable game replays: a forged high score is proven by re-running one tick.
 - `cmd/falsis`: Go CLI (`propose`, `watch`, `bisect`, `reveal`, `bench`) that prints `gnokey` commands and never signs.
 - `app/`: web app that reads the realm live, creates claims and watches them in the browser, with the same rules as the realm (checked byte for byte against the CLI). Its 30-second tour re-checks a real mainnet slash with no wallet.
@@ -46,15 +46,15 @@ What is in the repo:
 
 - **On mainnet:** claim #1 (lie at generation 617) slashed by one `Challenge` (45,744,929 gas, tx `v/YP2iJ5h537THZio/zxLziMcJ2zYA/FaGtAzilyZIQ=`); claim #2 (honest) finalized after its window. Every on-chain source file is byte-identical to the repository.
 - **Two wallets on mainnet (controlled demo, both wallets ours, lie is demo data):** Alice (`g194dl0…cvpz`) opened claim #3 with a lie at 617 (tx `OlkEbQcFk6VGcMKgBL+G1BsdRQ3ByOxSXG644uaMeII=`). Bob (`g1eq02er…wzuf`) downloaded the public trace, found the lie with `falsis watch`, and slashed it (tx `RPOG8KmBvrdJkgtZ7squK8hexCJe96EDcSQgHviGLuI=`). Bob +857,300 ugnot net.
-- **Data availability on Onyx (`arena2`, traces withheld):** claim #1 bisected in 10 requests and slashed at 617 (tx `BH/bhEjBJSwd1Ha4SZGe6Mx99NmdRGkp2rswld3auf8=`); claim #2 slashed by timeout with `SlashSilent` (tx `P/g82Q8yumcgcAVMm/Luh+Es3tv4spZawW+LDST95DI=`); claim #3 (honest) answered a spot check and finalized. Every tx: `docs/DATA_AVAILABILITY.md`.
+- **Data availability on Onyx (arena v2, traces withheld):** claim #1 bisected in 10 requests and slashed at 617 (tx `n5x2nXEe9m8EU5hSRlFw6DGv9Kpti9sB9DFIu6utY8k=`), watcher net +966,600 ugnot after every fee and deposit; claim #2 slashed by timeout with `SlashSilent` (tx `jCw3PJPJafqyt2zeMiJ6h50V7Dmz+Tumo+nidIHCWTM=`); claim #3 (honest) answered a spot check and finalized with bond + request bond. Every tx, and the review that led to escrow: `docs/DATA_AVAILABILITY.md`.
 - **On Onyx:** 9 claims. 3 honest claims finalized by a third party with the bond refunded; 6 lies (full board and hash only) slashed at generation 617 with the bond paid to the challenger. Balances were checked before and after. Seven replay or invalid calls were all rejected. Tx hashes: `docs/deployments/onyx.md`.
 - **Gas, median of 3 runs on Onyx:** `Challenge` 45.8M (full board) / 34.1M (hash only). `Bench(64)` 201.7M. `Bench(1024)` does not fit under the 3,000,000,000 block gas limit.
 - **Challenger net on Onyx:** +856,300 ugnot (1 GNOT bond − gas fee − storage fee).
-- **Tests:** 43 GnoVM tests (gno master, matching the chain's stdlib), 25 pure Go tests, 37 realm tests against chain stubs, 6 deploy-script regression cases, and JS-vs-Go equivalence checks.
+- **Tests:** 55 GnoVM tests (44 shipped, 11 for prototypes) (gno master, matching the chain's stdlib), 25 pure Go tests, 37 realm tests against chain stubs, 6 deploy-script regression cases, and JS-vs-Go equivalence checks.
 
 ## Assumptions and limits
 
-- In `arena` (mainnet) the trace must be publicly available. `arena2` enforces availability on-chain: live on Onyx, published on mainnet and awaiting approval.
+- In `arena` (mainnet) the trace must be publicly available. Arena v2 enforces availability on-chain and is live on Onyx; mainnet is next.
 - At least one honest watcher must be online before the deadline.
 - A copied proof that lands first wins the bond. Commit-reveal is on the roadmap.
 - Opening a claim costs about 1.2 GNOT in gas and storage on top of the bond (measured).

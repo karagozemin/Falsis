@@ -551,10 +551,10 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
     <h2>Trace withheld? Ask for it.</h2>
     <div class="da">
       <div class="da-text">
-        <p>The <code>arena2</code> realm closes the data-availability gap. A watcher bonds 0.1&nbsp;GNOT and asks for one leaf with <code>RequestLeaf</code>. The proposer has 30 blocks to answer with <code>RevealLeaf</code>, which the realm checks against the root. If it stays silent, anyone calls <code>SlashSilent</code> and the bond goes to the watcher. Each answer halves the search: 1,024 generations take 10 requests, then the usual one-step <code>Challenge</code> uses the paths already on-chain.</p>
-        <div class="da-stats"><span class="pill">requests <b>log₂ 1024 = 10</b></span><span class="pill">answer within <b>30 blocks</b></span><span class="pill">request bond <b>0.1 GNOT</b></span></div>
+        <p>Arena v2 closes the data-availability gap. A watcher bonds 0.1&nbsp;GNOT and asks for one leaf with <code>RequestLeaf</code>. The proposer has 30 blocks to answer with <code>RevealLeaf</code>, which the realm checks against the root. If it stays silent, anyone calls <code>SlashSilent</code> and the bond goes to the watcher. Each answer halves the search: 1,024 generations take 10 requests, then the usual one-step <code>Challenge</code> uses the paths already on-chain. Request bonds are held in escrow: a liar never keeps them, an honest proposer gets them at <code>Finalize</code>.</p>
+        <div class="da-stats"><span class="pill">requests <b>log₂ 1024 = 10</b></span><span class="pill">answer within <b>30 blocks</b></span><span class="pill">watcher net <b>+0.967 GNOT</b></span></div>
         <button class="ghost" id="da-go">Replay the Onyx bisection</button>
-        <p class="small muted">A real run on Onyx: <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/1" target="_blank" rel="noopener">arena2 claim #1</a> was bisected to 617 and slashed; <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/2" target="_blank" rel="noopener">claim #2</a> ignored a request and was slashed by timeout; <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/3" target="_blank" rel="noopener">claim #3</a> answered and was finalized.</p>
+        <p class="small muted">A real run on Onyx: <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2:claim/1" target="_blank" rel="noopener">arena v2 claim #1</a> was bisected to 617 and slashed; the watcher netted +0.967 GNOT after every fee and deposit; <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2:claim/2" target="_blank" rel="noopener">claim #2</a> ignored a request and was slashed by timeout; <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2:claim/3" target="_blank" rel="noopener">claim #3</a> answered and was finalized.</p>
       </div>
       <div class="da-viz" aria-label="Bisection over 1,024 generations">
         <div class="da-track"><div class="da-range" id="da-range"></div></div>
@@ -581,7 +581,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
     </div>
     <h2>What you still have to trust</h2>
     <ul class="assume">
-      <li><b>Data availability.</b> In v1 the trace must be public. <code>arena2</code> lets a watcher demand any leaf and slashes a proposer that stays silent.</li>
+      <li><b>Data availability.</b> In v1 the trace must be public. Arena v2 lets a watcher demand any leaf and slashes a proposer that stays silent.</li>
       <li><b>One honest watcher</b> must be online before the deadline.</li>
       <li><b>Front-running.</b> A copied proof that lands first wins; commit-reveal is on the roadmap.</li>
       <li><b>Cost.</b> Opening a claim costs about 1.2 GNOT in gas and storage on top of the bond.</li>

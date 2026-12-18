@@ -16,7 +16,7 @@ This document explains how Falsis is built and why. It covers the whole system: 
 10. [Deployment topology](#10-deployment-topology)
 11. [Design decisions](#11-design-decisions)
 12. [Extending Falsis](#12-extending-falsis)
-13. [Data availability: arena2](#13-data-availability-arena2)
+13. [Data availability: arena v2](#13-data-availability-arena-v2)
 
 ---
 
@@ -52,7 +52,7 @@ The proposer does all the work. The chain stores a 32-byte commitment to that wo
 ```mermaid
 flowchart TB
     arena["r/ADDR/falsis/arena<br/><i>stateful realm</i>"]
-    arena2["r/ADDR/falsis/arena2<br/><i>arena + data availability</i>"]
+    arena2["r/ADDR/falsis/arena/v2<br/><i>arena + data availability</i>"]
     trace["p/ADDR/falsis/trace<br/><i>pure</i>"]
     life["p/ADDR/falsis/life<br/><i>pure, no imports</i>"]
     replay["p/ADDR/falsis/replay<br/><i>pure, game replays</i>"]
@@ -72,7 +72,7 @@ flowchart TB
 | [`p/falsis/life`](../gno/p/life/) | `life.gno`, `codec.gno`, `svg.gno` | 64×64 torus, B3/S23 rule, bit-parallel `Step`, canonical bytes, hex/base64, SVG drawing | none |
 | [`p/falsis/trace`](../gno/p/trace/) | `trace.gno` | Domain-separated leaf/node/pad hashes, `Root`, `Proof`, `VerifyLeaf`, `VerifyEndpoints`, `VerifyFraud` | none |
 | [`r/falsis/arena`](../gno/r/arena/) | `arena.gno`, `render.gno` | Claims, bonds, deadlines, payouts, events, gnoweb pages | claims, counters |
-| [`r/falsis/arena2`](../gno/r/arena2/) | `arena.gno`, `render.gno` | Everything in `arena` plus `RequestLeaf`, `RevealLeaf`, `SlashSilent` ([§13](#13-data-availability-arena2)) | claims, reveals, pending requests |
+| [`r/falsis/arena/v2`](../gno/r/arena/v2/) | `arena.gno`, `render.gno` | Everything in `arena` plus `RequestLeaf`, `RevealLeaf`, `SlashSilent` and escrowed request bonds ([§13](#13-data-availability-arena-v2)) | claims, packed reveals, pending request, escrow |
 | [`p/falsis/replay`](../gno/p/replay/) | `replay.gno` | Second instance of the proof: a deterministic game, 18-byte state, `VerifyFraud` per tick ([GAME_REPLAY.md](GAME_REPLAY.md)) | none |
 
 The rules sit in `p/` on purpose. A `p/` package is immutable and stateless, so anyone can import `trace` into their own realm. Both the meaning of a correct step and the fraud check are fixed once and shared.
@@ -276,7 +276,7 @@ Falsis' state is **512 bytes**, so the proposer commits to **every** intermediat
 | Rounds per dispute | about log₂(steps), each with its own timeout | **1** |
 | Proposer must stay online during a dispute | yes, or loses by timeout | no |
 | Challenger needs | the other side's moves | the public trace |
-| Weakness | liveness, round timeouts | trace must be available (DA); `arena2` enforces it ([§13](#13-data-availability-arena2)) |
+| Weakness | liveness, round timeouts | trace must be available (DA); arena v2 enforces it ([§13](#13-data-availability-arena-v2)) |
 
 **Soundness argument.** Leaf 0 is the real seed (checked at opening). If the claimed final board is wrong, then some committed transition `g-1 → g` breaks the rule. Take the **first** such `g`. Its predecessor `B[g-1]` is correct and committed, so the watcher can always produce it with its path. That single transition is exactly what `Challenge` checks. **No honest claim can be slashed:** if every transition follows the rule, `VerifyFraud` always ends with "transition correct" and reverts.
 
@@ -314,7 +314,7 @@ Nothing that comes from outside is trusted. Boards and leaves are accepted only 
 
 | Assumption | If it fails | Mitigation today | Roadmap |
 |---|---|---|---|
-| The trace is available during the window | a lie can't be proven and gets finalized | v1: `traceURI` required, CLI refuses to propose without it. `arena2`: leaves can be demanded on-chain, silence is slashed (live on Onyx) | `arena2` on mainnet |
+| The trace is available during the window | a lie can't be proven and gets finalized | v1: `traceURI` required, CLI refuses to propose without it. arena v2: leaves can be demanded on-chain, silence is slashed (live on Onyx) | arena v2 on mainnet |
 | At least one honest watcher is online | a lie gets finalized | window up to 200,000 blocks; watching pays (+0.856 GNOT measured) | watcher network |
 | A pending challenge isn't front-run | a copier gets the bond (the liar is still slashed) | none | commit-reveal challenges |
 | SHA-256 and Gno consensus are sound | everything | — | — |
@@ -358,8 +358,8 @@ flowchart LR
         WA["watch"]
         BE["bench"]
         SE["seed"]
-        BI["bisect<br/>(arena2)"]
-        RV["reveal<br/>(arena2)"]
+        BI["bisect<br/>(arena v2)"]
+        RV["reveal<br/>(arena v2)"]
     end
     PR -- "trace.json" --> F[("trace file")]
     PR -- "prints" --> G1["gnokey … OpenClaim"]
@@ -489,14 +489,14 @@ Game of Life is the first instance. [`p/replay`](../gno/p/replay/) is the second
 
 To plug in another state machine (a physics tick, a batch of oracle updates, an interest schedule), keep `trace` as it is, swap the step and the encoding, and give the leaf a new domain string (`"yourapp/v1"`). The roadmap's generic step interface makes that a parameter rather than a fork.
 
-## 13. Data availability: arena2
+## 13. Data availability: arena v2
 
-`arena2` keeps every `arena` call and adds a challenge-for-data game, so a proposer can no longer escape by hiding its trace.
+Arena v2 (`r/falsis/arena/v2`, `package arena`) keeps every `arena` call and adds a challenge-for-data game, so a proposer can no longer escape by hiding its trace.
 
 ```mermaid
 flowchart LR
     O["Open<br/>endpoints revealed"] -- "RequestLeaf(g)<br/>+0.1 GNOT" --> Q["Requested"]
-    Q -- "RevealLeaf(g)<br/>VerifyLeaf under root" --> O
+    Q -- "RevealLeaf(g)<br/>VerifyLeaf under root<br/>bond → escrow" --> O
     Q -- "30 blocks, no answer<br/>SlashSilent" --> S["Slashed<br/>data withheld"]
     O -- "Challenge(g)<br/>revealed paths" --> S2["Slashed<br/>fraud"]
     O -- "Finalize<br/>no pending request" --> F["Final"]
@@ -505,12 +505,16 @@ flowchart LR
 | Rule | Why |
 |---|---|
 | One pending request per claim, at most 40 per claim | bounded state and gas; log₂(4,096) = 12 requests suffice |
-| Request bond 0.1 GNOT, paid to the revealer | requests cost the watcher, not an honest proposer |
+| Request bond 0.1 GNOT, held in escrow when answered | the liar never earns from answering |
+| A slash (`Challenge` or `SlashSilent`) refunds every request bond to its watcher | catching a liar costs the watcher only fees |
+| `Finalize` pays the proposer its bond plus the escrowed request bonds | spamming an honest proposer costs the spammer |
 | Every reveal verified under the committed root | the proposer cannot answer with a different trace |
 | An answer extends the deadline to at least `now + 30` | the watcher always has time to act on it |
 | `Finalize` refuses while a request is pending | a proposer cannot run out the clock |
-| `SlashSilent` pays bond + request bond to the requester | silence is the most expensive answer |
+| `SlashSilent` pays the bond to the unanswered requester | silence is the most expensive answer |
 
-Extra invariants: `reqLocked` equals the request bonds of pending requests, and a slash by `Challenge` refunds a pending request bond to its requester.
+**Storage layout.** Gno charges a storage deposit to whoever creates storage and refunds it to whoever frees it, so the layout decides who pays. The pending request is four fixed fields of the claim, and each reveal is one packed string (leaf ‖ 11 path hashes). A request then stores 44 bytes and a reveal 555 bytes. The earlier prototype stored 955 and 5,427 bytes as separate objects, which cost the watcher about 96,000 ugnot of deposit per request.
 
-The watcher's side is `falsis bisect`: it recomputes honest leaves from the on-chain seed, compares them with the revealed ones, and prints exactly one next action (request the midpoint, slash a silent proposer, or `Challenge` once two adjacent revealed leaves disagree). The full design, the live Onyx run (10-step bisection to 617, a timeout slash, an honest finalize) and the costs are in [DATA_AVAILABILITY.md](DATA_AVAILABILITY.md).
+Extra invariants, checked in every GnoVM flow: `reqLocked` equals the pending plus escrowed request bonds of open claims, and the realm balance equals `TotalLocked() + RequestsLocked()`.
+
+The watcher's side is `falsis bisect`. It recomputes honest leaves from the on-chain seed, compares them with the revealed ones, and prints exactly one next action: request the midpoint, slash a silent proposer, or `Challenge` once two adjacent revealed leaves disagree. [DATA_AVAILABILITY.md](DATA_AVAILABILITY.md) has the full design, the review history and the live Onyx run: a 10-step bisection to 617 where the watcher netted +966,600 ugnot, a timeout slash and an honest finalize.

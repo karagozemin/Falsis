@@ -1,97 +1,178 @@
-# gno test (GnoVM) — 2026-12-18T03:04Z
+# gno test (GnoVM) — 2026-12-18T03:54Z
 # gno master b7190c08ceaa1c055993174bc11a5de78495bf35 (Thu Dec 17 15:43:07 2026 +0100); matches the Onyx/mainnet stdlib (see docs/deployments/onyx.md)
 
 gno test under namespace falsistest
 === RUN   TestRunIsDeterministic
---- PASS: TestRunIsDeterministic (0.01s)
+--- PASS: TestRunIsDeterministic (0.02s)
+--- GAS:  51358741
 === RUN   TestStateRoundTrip
---- PASS: TestStateRoundTrip (0.00s)
+--- PASS: TestStateRoundTrip (0.01s)
+--- GAS:  11674858
 === RUN   TestForgedHighScoreIsCaught
---- PASS: TestForgedHighScoreIsCaught (0.10s)
+--- PASS: TestForgedHighScoreIsCaught (0.18s)
+--- GAS:  362591028
 === RUN   TestHonestTickCannotBeChallenged
---- PASS: TestHonestTickCannotBeChallenged (0.09s)
+--- PASS: TestHonestTickCannotBeChallenged (0.07s)
+--- GAS:  281623052
 === RUN   TestProofMustMatchTheCommitment
---- PASS: TestProofMustMatchTheCommitment (0.09s)
-ok      ./p/replay 	1.10s
+--- PASS: TestProofMustMatchTheCommitment (0.13s)
+--- GAS:  368898214
+ok      ./p/replay 	1.47s
 === RUN   TestRenderHomeEmpty
 --- PASS: TestRenderHomeEmpty (0.00s)
+--- GAS:  3288090
 === RUN   TestRenderUnknownClaim
 --- PASS: TestRenderUnknownClaim (0.00s)
+--- GAS:  557630
 === RUN   TestValidURI
 --- PASS: TestValidURI (0.00s)
+--- GAS:  2058283
 === RUN   TestGNOTFormat
 --- PASS: TestGNOTFormat (0.00s)
+--- GAS:  546626
 === RUN   TestStatusNames
 --- PASS: TestStatusNames (0.00s)
+--- GAS:  359488
 === RUN   TestGnoVMCheaterIsSlashed
---- PASS: TestGnoVMCheaterIsSlashed (0.11s)
+--- PASS: TestGnoVMCheaterIsSlashed (0.13s)
+--- GAS:  400628684
 === RUN   TestGnoVMHonestClaimFinalizes
---- PASS: TestGnoVMHonestClaimFinalizes (0.11s)
+--- PASS: TestGnoVMHonestClaimFinalizes (0.17s)
+--- GAS:  319296272
 === RUN   TestGnoVMLargeDiffIsTruncated
---- PASS: TestGnoVMLargeDiffIsTruncated (0.04s)
-ok      ./r/arena 	1.21s
+--- PASS: TestGnoVMLargeDiffIsTruncated (0.05s)
+--- GAS:  227389088
+ok      ./r/arena 	1.61s
 === RUN   TestGnoVMCheaterIsSlashed
---- PASS: TestGnoVMCheaterIsSlashed (0.10s)
+--- PASS: TestGnoVMCheaterIsSlashed (0.14s)
+--- GAS:  368877586
 === RUN   TestGnoVMSilentProposerIsSlashed
 --- PASS: TestGnoVMSilentProposerIsSlashed (0.12s)
+--- GAS:  352085367
 === RUN   TestGnoVMBisectionFindsTheLie
---- PASS: TestGnoVMBisectionFindsTheLie (0.19s)
+--- PASS: TestGnoVMBisectionFindsTheLie (0.29s)
+--- GAS:  743765212
 === RUN   TestGnoVMHonestProposerAnswersAndFinalizes
---- PASS: TestGnoVMHonestProposerAnswersAndFinalizes (0.08s)
+--- PASS: TestGnoVMHonestProposerAnswersAndFinalizes (0.09s)
+--- GAS:  332023916
 === RUN   TestGnoVMDataRequestRules
---- PASS: TestGnoVMDataRequestRules (0.09s)
-ok      ./r/arena2 	1.55s
+--- PASS: TestGnoVMDataRequestRules (0.15s)
+--- GAS:  357444185
+ok      ./r/prototypes/arena2 	1.95s
+=== RUN   TestGnoVMCheaterIsSlashed
+--- PASS: TestGnoVMCheaterIsSlashed (0.11s)
+--- GAS:  368883042
+=== RUN   TestGnoVMSilentProposerIsSlashed
+--- PASS: TestGnoVMSilentProposerIsSlashed (0.16s)
+--- GAS:  352215283
+=== RUN   TestGnoVMSilentAfterAnswersRefundsEveryWatcher
+--- PASS: TestGnoVMSilentAfterAnswersRefundsEveryWatcher (0.13s)
+--- GAS:  340648197
+=== RUN   TestGnoVMBisectionFindsTheLie
+--- PASS: TestGnoVMBisectionFindsTheLie (0.25s)
+--- GAS:  743382705
+=== RUN   TestGnoVMHonestProposerAnswersAndFinalizes
+--- PASS: TestGnoVMHonestProposerAnswersAndFinalizes (0.09s)
+--- GAS:  331986296
+=== RUN   TestGnoVMDataRequestRules
+--- PASS: TestGnoVMDataRequestRules (0.08s)
+--- GAS:  357353340
+ok      ./r/prototypes/arena3 	2.08s
+=== RUN   TestGnoVMCheaterIsSlashed
+--- PASS: TestGnoVMCheaterIsSlashed (0.13s)
+--- GAS:  368986794
+=== RUN   TestGnoVMSilentProposerIsSlashed
+--- PASS: TestGnoVMSilentProposerIsSlashed (0.19s)
+--- GAS:  352314946
+=== RUN   TestGnoVMSilentAfterAnswersRefundsEveryWatcher
+--- PASS: TestGnoVMSilentAfterAnswersRefundsEveryWatcher (0.11s)
+--- GAS:  340843102
+=== RUN   TestGnoVMBisectionFindsTheLie
+--- PASS: TestGnoVMBisectionFindsTheLie (0.25s)
+--- GAS:  743100548
+=== RUN   TestGnoVMHonestProposerAnswersAndFinalizes
+--- PASS: TestGnoVMHonestProposerAnswersAndFinalizes (0.09s)
+--- GAS:  332134207
+=== RUN   TestGnoVMDataRequestRules
+--- PASS: TestGnoVMDataRequestRules (0.10s)
+--- GAS:  357497073
+ok      ./r/arena/v2 	2.13s
 === RUN   TestDepth
 --- PASS: TestDepth (0.00s)
+--- GAS:  438813
 === RUN   TestEveryLeafVerifies
---- PASS: TestEveryLeafVerifies (0.26s)
+--- PASS: TestEveryLeafVerifies (0.31s)
+--- GAS:  780898579
 === RUN   TestLeafBindsGeneration
---- PASS: TestLeafBindsGeneration (0.05s)
+--- PASS: TestLeafBindsGeneration (0.04s)
+--- GAS:  90335296
 === RUN   TestPaddingIsNotAGeneration
 --- PASS: TestPaddingIsNotAGeneration (0.01s)
+--- GAS:  23391808
 === RUN   TestWrongPathLengthRejected
---- PASS: TestWrongPathLengthRejected (0.01s)
+--- PASS: TestWrongPathLengthRejected (0.03s)
+--- GAS:  44943871
 === RUN   TestEndpoints
---- PASS: TestEndpoints (0.07s)
+--- PASS: TestEndpoints (0.13s)
+--- GAS:  291932923
 === RUN   TestHonestTraceCannotBeSlashed
---- PASS: TestHonestTraceCannotBeSlashed (0.14s)
+--- PASS: TestHonestTraceCannotBeSlashed (0.15s)
+--- GAS:  524731399
 === RUN   TestCheatIsCaughtAtTheExactGeneration
---- PASS: TestCheatIsCaughtAtTheExactGeneration (1.19s)
+--- PASS: TestCheatIsCaughtAtTheExactGeneration (1.30s)
+--- GAS:  4913921583
 === RUN   TestGarbageLeafIsProvableFraud
 --- PASS: TestGarbageLeafIsProvableFraud (0.01s)
+--- GAS:  79021252
 === RUN   TestForgedPreviousBoardRejected
 --- PASS: TestForgedPreviousBoardRejected (0.01s)
+--- GAS:  73287096
 === RUN   TestPathEncodingRoundTrip
---- PASS: TestPathEncodingRoundTrip (0.13s)
+--- PASS: TestPathEncodingRoundTrip (0.11s)
+--- GAS:  432997725
 === RUN   TestMaxGenerations
 --- PASS: TestMaxGenerations (0.00s)
-ok      ./p/trace 	2.74s
+--- GAS:  357341
+ok      ./p/trace 	3.22s
 === RUN   TestStepMatchesNaiveReference
---- PASS: TestStepMatchesNaiveReference (42.60s)
+--- PASS: TestStepMatchesNaiveReference (42.74s)
+--- GAS:  154984546812
 === RUN   TestBlockIsStill
 --- PASS: TestBlockIsStill (0.00s)
+--- GAS:  3455391
 === RUN   TestBlinkerHasPeriodTwo
 --- PASS: TestBlinkerHasPeriodTwo (0.00s)
+--- GAS:  6570574
 === RUN   TestGliderTravelsAndWraps
---- PASS: TestGliderTravelsAndWraps (0.37s)
+--- PASS: TestGliderTravelsAndWraps (0.38s)
+--- GAS:  1511841518
 === RUN   TestBlinkerAcrossTheEdge
 --- PASS: TestBlinkerAcrossTheEdge (0.00s)
+--- GAS:  9462394
 === RUN   TestExtinction
 --- PASS: TestExtinction (0.00s)
+--- GAS:  9523262
 === RUN   TestOvercrowding
 --- PASS: TestOvercrowding (0.00s)
+--- GAS:  6531326
 === RUN   TestSerializationRoundTrip
 --- PASS: TestSerializationRoundTrip (0.00s)
+--- GAS:  16734884
 === RUN   TestCanonicalLayout
 --- PASS: TestCanonicalLayout (0.00s)
+--- GAS:  2854775
 === RUN   TestBadInputs
 --- PASS: TestBadInputs (0.00s)
+--- GAS:  1508597
 === RUN   TestPopulation
 --- PASS: TestPopulation (0.00s)
+--- GAS:  1317947
 === RUN   TestBase64
 --- PASS: TestBase64 (0.00s)
+--- GAS:  559957
 === RUN   TestDiffSVGMarksDisagreement
 --- PASS: TestDiffSVGMarksDisagreement (0.00s)
-ok      ./p/life 	43.80s
+--- GAS:  7965947
+ok      ./p/life 	44.14s
 
-# 43 passed, 0 failed (p/life, p/trace, p/replay, r/arena, r/arena2)
+# 55 passed, 0 failed: 44 shipped (p/life, p/trace, p/replay, r/arena, r/arena/v2) + 11 prototypes (r/prototypes/arena2, r/prototypes/arena3)

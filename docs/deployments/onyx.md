@@ -84,7 +84,18 @@ Two more packages, published with `scripts/deploy.sh` (`REALMS=arena2`, `PKGS="l
 
 arena2 demo, traces withheld on purpose: claim #1 bisected in 10 requests and slashed at 617, claim #2 slashed by timeout (`SlashSilent`), claim #3 answered a spot check and was finalized. Every transaction: [`DATA_AVAILABILITY.md`](../DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18).
 
-Onyx totals across both realms: 12 claims, 8 slashed (one of them by timeout), 4 final, 0 GNOT locked.
+`arena2` is now a prototype (source in `gno/r/prototypes/arena2/`): a review found that it paid request bonds to the revealer, so a liar could win back its bond. Arena v2 below replaces it.
+
+## arena/v2 (2026-12-18)
+
+| Package | Block | Gas used | Tx hash |
+|---|---|---|---|
+| `r/…/falsis/arena3` (prototype: escrow, heavy storage) | 1938939 | — | `+j+6cU5AMe8STm22dENVgg2bKWk82A88xjuzbakiVWw=` |
+| `r/…/falsis/arena/v2` (escrow + packed storage) | 1939062 | 41,370,228 | `qg1HwZmBTomZcZYFNOchRoGTBK40bQMedlKHjRetHOc=` |
+
+Both auto-enabled; arena/v2's on-chain source matches the local build. arena3 ran one bisection (slashed at 617, watcher net only +76,400 ugnot because of storage deposits) and one honest finalize. Arena v2 demo, traces withheld: claim #1 bisected in 10 requests and slashed at 617 (watcher net +966,600 ugnot), claim #2 answered once and was slashed by timeout, claim #3 answered a spot check and was finalized. Every transaction: [`DATA_AVAILABILITY.md`](../DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18).
+
+Onyx totals for the shipped realms (`arena` + `arena/v2`): 12 claims, 8 slashed (one of them by timeout), 4 final. Prototypes: `arena2` 3 claims (2 slashed, 1 final), `arena3` 2 claims (1 slashed, 1 final). 0 GNOT locked in all of them.
 
 ## Bench (simulation only, nothing broadcast)
 

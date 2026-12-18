@@ -30,7 +30,7 @@
 
 A proposer runs a long computation off-chain and posts the result with **a Merkle root over every intermediate state** and a GNOT bond. Anyone can re-run it. If a single step is wrong, the watcher sends **one transaction**: the realm checks two Merkle paths, recomputes **just that step**, slashes the liar and pays the bond to the watcher. If nobody proves a lie before the deadline, the result is final and the bond goes back.
 
-The main computation in this build is Conway's Game of Life on a 64×64 torus. It is deterministic, costs the same per step, and you can see the lie: one wrong cell in generation 617 of 1,024. The same proof also verifies [game replays](docs/GAME_REPLAY.md), and [`arena2`](docs/DATA_AVAILABILITY.md) catches a proposer that hides its trace.
+The main computation in this build is Conway's Game of Life on a 64×64 torus. It is deterministic, costs the same per step, and you can see the lie: one wrong cell in generation 617 of 1,024. The same proof also verifies [game replays](docs/GAME_REPLAY.md), and [arena v2](docs/DATA_AVAILABILITY.md) catches a proposer that hides its trace.
 
 **No wallet, 30 seconds:** open [falsis.vercel.app/#tour](https://falsis.vercel.app/#tour). Your browser downloads the trace of a lie that was slashed on Gno.land mainnet, recomputes all 1,024 generations, finds the wrong cell at 617, builds the fraud proof, and compares its verdict with the real mainnet transaction.
 
@@ -49,7 +49,7 @@ Proving one of them was a lie        ▌                                        
 - [Security model](#security-model)
 - [Gas, storage and incentives](#gas-storage-and-incentives)
 - [Proven on a live chain](#proven-on-a-live-chain)
-- [Data availability: arena2](#data-availability-arena2)
+- [Data availability: arena v2](#data-availability-arena-v2)
 - [Second use case: game replays](#second-use-case-game-replays)
 - [PRD traceability](#prd-traceability)
 - [Tests](#tests)
@@ -66,10 +66,10 @@ Falsis is deployed on **Gno.land mainnet (`gnoland-1`)** and **Onyx testnet (`on
 | Life engine | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life` | ✅ live | ✅ live |
 | Merkle trace | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace` | ✅ live | ✅ live |
 | Arena realm | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` | ✅ live | ✅ live |
-| Arena v2, data availability | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2` | ✅ live | ⏳ published, awaiting approval |
+| Arena v2, data availability | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2` | ✅ live | ⏳ to be published |
 | Game replays | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay` | ✅ live | ⏳ published, awaiting approval |
 
-The three core packages were enabled on mainnet by the Gno package approvers on 2026-12-18. `arena2` and `replay` are live on Onyx and were published on mainnet on 2026-12-18 (block 2361368 and 2361331); they become callable once the approvers enable them.
+The three core packages were enabled on mainnet by the Gno package approvers on 2026-12-18. `replay` is live on Onyx and was published on mainnet on 2026-12-18 (block 2361331); it becomes callable once the approvers enable it. Arena v2 is live on Onyx. Its first prototype, `arena2`, was also published on mainnet (block 2361368) but must not be enabled: a review found that its request bonds paid the liar ([details](docs/DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
 - Every on-chain `.gno` file was read back with `vm/qfile` and is byte-identical to this repository's build.
 - The full demo then ran on mainnet: a lie slashed at generation 617 and an honest claim finalized ([transactions](docs/deployments/mainnet.md#live-demo-on-mainnet)).
 - Then a two-wallet run: Alice lied, Bob found it on his own from the public trace and took her bond ([claim #3](#two-wallets-on-mainnet)).
@@ -102,7 +102,7 @@ Blockchains can't run long computations, and results computed off-chain have to 
 
 Running the computation on-chain is impossible. Catching a lie in it costs 1.5% of a block, and only when someone lies. Honest claims cost the chain no computation at all.
 
-Optimistic rollups such as Arbitrum and Optimism solve the same problem for whole virtual machines. Falsis brings the idea to Gno.land as a small, reusable protocol. Because each state is only 512 bytes, the proof itself needs **one** round instead of a bisection game ([why](docs/ARCHITECTURE.md#6-why-one-round-is-enough)). `arena2` adds a bisection only over *data*, for the case where the proposer hides its trace.
+Optimistic rollups such as Arbitrum and Optimism solve the same problem for whole virtual machines. Falsis brings the idea to Gno.land as a small, reusable protocol. Because each state is only 512 bytes, the proof itself needs **one** round instead of a bisection game ([why](docs/ARCHITECTURE.md#6-why-one-round-is-enough)). Arena v2 adds a bisection only over *data*, for the case where the proposer hides its trace.
 
 ## How it works
 
@@ -157,7 +157,7 @@ flowchart LR
     end
     subgraph ON["Gno.land"]
         A["r/falsis/arena<br/>claims · bonds · Render"]
-        A2["r/falsis/arena2<br/>+ RequestLeaf · RevealLeaf · SlashSilent"]
+        A2["r/falsis/arena/v2<br/>+ RequestLeaf · RevealLeaf · SlashSilent"]
         T["p/falsis/trace<br/>Merkle · VerifyFraud"]
         L["p/falsis/life<br/>bit-parallel Step"]
         R["p/falsis/replay<br/>game replays"]
@@ -177,9 +177,9 @@ flowchart LR
 | [`p/…/falsis/life`](gno/p/life/) | 64×64 torus, B3/S23. **Bit-parallel** `Step`: each row is a `uint64`, and all 64 cells are updated at once with a bit-sliced neighbour counter. Canonical 512-byte encoding, hex, SVG. Pure, no imports. |
 | [`p/…/falsis/trace`](gno/p/trace/) | Domain-separated SHA-256 Merkle trace, proofs, `VerifyEndpoints`, and `VerifyFraud` (the one-step verifier). Pure, so any realm can import it. |
 | [`r/…/falsis/arena`](gno/r/arena/) | Claims, bonds through the banker, the challenge window, payouts, events (`ClaimOpened`, `ClaimSlashed`, `ClaimFinalized`), and a gnoweb UI drawn as SVG by `Render`. |
-| [`r/…/falsis/arena2`](gno/r/arena2/) | Everything in `arena`, plus the data-availability game: `RequestLeaf`, `RevealLeaf`, `SlashSilent` ([design and live run](docs/DATA_AVAILABILITY.md)). |
+| [`r/…/falsis/arena/v2`](gno/r/arena/v2/) | Everything in `arena`, plus the data-availability game: `RequestLeaf`, `RevealLeaf`, `SlashSilent`, with request bonds held in escrow ([design and live run](docs/DATA_AVAILABILITY.md)). Earlier prototypes are in [`gno/r/prototypes/`](gno/r/prototypes/). |
 | [`p/…/falsis/replay`](gno/p/replay/) | Second use case: a deterministic game whose forged high score is proven with one tick, on the same Merkle tree ([details](docs/GAME_REPLAY.md)). |
-| [`cmd/falsis`](cmd/falsis/) | Go CLI: `propose` (honest or deliberately lying), `watch` (finds the first bad generation, prints the `Challenge` call), `bisect` and `reveal` (arena2, trace withheld), `bench`, `seed`. Uses **byte-identical copies** of the on-chain packages (`scripts/sync_cli.sh`). |
+| [`cmd/falsis`](cmd/falsis/) | Go CLI: `propose` (honest or deliberately lying), `watch` (finds the first bad generation, prints the `Challenge` call), `bisect` and `reveal` (arena v2, trace withheld), `bench`, `seed`. Uses **byte-identical copies** of the on-chain packages (`scripts/sync_cli.sh`). |
 | [`app/`](app/) | Static web app with no dependencies: its own SHA-256, Merkle and Life engine (`falsis-core.js`), JSON-RPC reads, Adena signing, the 30-second mainnet tour, and the bisection and replay demos (`learn.js`). |
 
 📐 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** has the full design:
@@ -246,15 +246,16 @@ Exit codes: `0` nothing to challenge, `1` error, `2` usage, `3` fraud found.
 | Phantom deposit through another realm | `OpenClaim` requires a direct user call and exactly one `ugnot` coin. |
 | Coins stuck outside the accounting | Only `OpenClaim` accepts coins. `Challenge`, `Finalize` and `Bench` refuse any `-send`. |
 | Markdown injection through the trace URI | Allow-list: `http`, `https`, `ipfs`; safe characters; at most 200. |
-| Withhold the trace so nobody can build a proof | `arena2`: any watcher can force a leaf with `RequestLeaf`; silence for 30 blocks loses the bond (`SlashSilent`). |
+| Withhold the trace so nobody can build a proof | Arena v2: any watcher can force a leaf with `RequestLeaf`; silence for 30 blocks loses the bond (`SlashSilent`). |
 | Answer a data request with a fake leaf | Every `RevealLeaf` is checked under the root committed at opening. |
-| Spam data requests at an honest proposer | Each request costs 0.1 GNOT, paid to the proposer when it answers; at most 40 per claim. |
+| Spam data requests at an honest proposer | Each request costs 0.1 GNOT, held in escrow and paid to the honest proposer at `Finalize`; at most 40 per claim. |
+| Make the watcher pay the liar for answers | Request bonds are never paid on answer. A slash refunds every one to its watcher; only an honest `Finalize` releases them to the proposer. |
 
 **Assumptions, stated rather than hidden:**
 
 - **Data availability.** Watchers need the leaf hashes: 1,025 × 32 bytes ≈ 33 KB (about 72 KB as JSON, 1.1 MB with boards).
   - In v1 (`arena`) a proposer who posts a lie and never publishes the trace cannot be challenged. v1 makes this visible: every claim must name a public `traceURI`, and the CLI refuses to propose without one.
-  - `arena2` removes the assumption: a watcher demands leaves one at a time, a silent proposer is slashed by timeout, and a binary search over the answers ends at the lie ([live run on Onyx](docs/DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18)). It is live on Onyx and published on mainnet, awaiting approval.
+  - Arena v2 removes the assumption: a watcher demands leaves one at a time, a silent proposer is slashed by timeout, and a binary search over the answers ends at the lie ([live run on Onyx](docs/DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18)). Request bonds sit in escrow, so the watcher nets +0.967 GNOT on a 10-request bisection. It is live on Onyx.
 - **At least one honest watcher** must be online during the window (30 to 200,000 blocks). This is the standard optimistic assumption.
 - **Front-running.** A pending `Challenge` is public, and a copy that lands first takes the bond. The liar is still slashed. Commit-reveal challenges are on the roadmap.
 - Falsis is optimistic. It is secure when the trace is available and one honest watcher is online, and it does not claim more.
@@ -285,14 +286,14 @@ Lying has negative expected value as long as one watcher is watching, and watchi
 
 ## Proven on a live chain
 
-Both networks run the same packages and the same demo: a lie at generation 617 slashed by one `Challenge`, an honest claim finalized after its window. Mainnet also ran a two-wallet demo, and Onyx ran the data-availability game on `arena2`. Every transaction hash, gas figure and balance check is in the deployment records.
+Both networks run the same packages and the same demo: a lie at generation 617 slashed by one `Challenge`, an honest claim finalized after its window. Mainnet also ran a two-wallet demo, and Onyx ran the data-availability game on arena v2. Every transaction hash, gas figure and balance check is in the deployment records.
 
 | Result | Mainnet ([record](docs/deployments/mainnet.md#live-demo-on-mainnet)) | Onyx ([record](docs/deployments/onyx.md)) | Total |
 |---|---|---|---|
-| Claims opened (1,024 generations each) | **3** | **12** (9 on `arena`, 3 on `arena2`) | **15** |
+| Claims opened (1,024 generations each) | **3** | **12** (9 on `arena`, 3 on arena v2) | **15** |
 | Lies slashed | **2** at generation 617, one by a second wallet | **8**: 6 by `Challenge`, 1 after a 10-step bisection with the trace withheld, 1 by timeout (`SlashSilent`) | **10** |
 | Honest claims finalized, bonds returned | **1** | **4** (by a third party) | **5** |
-| Invalid calls rejected against live state | **6** | **7** + an early `Finalize` + an early `SlashSilent` | **15** |
+| Invalid calls rejected against live state | **6** | **7** + an early `Finalize` | **14** |
 | Bonds locked after the demo | 0 GNOT | 0 GNOT | 0 GNOT |
 
 Mainnet's slashed claim:
@@ -322,17 +323,19 @@ A controlled demo: both wallets belong to the Falsis team and the lie is deliber
 
 Bob: 2,000,000 → 2,857,300 ugnot (**+857,300** after gas and storage). Alice: 4,410,800 → 2,182,000 ugnot (bond lost). Page: [claim #3](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/3). Full record: [mainnet.md](docs/deployments/mainnet.md#two-wallets-alice-lies-bob-catches-her-claim-3).
 
-## Data availability: arena2
+## Data availability: arena v2
 
-What if the proposer never publishes the trace? In `arena2` a watcher bonds 0.1 GNOT and asks for any single leaf (`RequestLeaf`). The proposer has 30 blocks to answer with a leaf that verifies under its committed root (`RevealLeaf`), or anyone calls `SlashSilent` and the bond goes to the watcher. Each answer halves the search, so a watcher with only the on-chain seed pins the first wrong generation of 1,024 in 10 requests, then finishes with the ordinary one-step `Challenge` using the paths already on-chain.
+What if the proposer never publishes the trace? In arena v2 a watcher bonds 0.1 GNOT and asks for any single leaf (`RequestLeaf`). The proposer has 30 blocks to answer with a leaf that verifies under its committed root (`RevealLeaf`), or anyone calls `SlashSilent` and the bond goes to the watcher. Each answer halves the search, so a watcher with only the on-chain seed pins the first wrong generation of 1,024 in 10 requests, then finishes with the ordinary one-step `Challenge` using the paths already on-chain.
 
 ```
-falsis bisect -claim 1 -pkg …/arena2        # watcher: prints the one next action
+falsis bisect -claim 1 -pkg …/arena/v2      # watcher: prints the one next action
   ask 512 ✓ · 768 ✗ · 640 ✗ · 576 ✓ · 608 ✓ · 624 ✗ · 616 ✓ · 620 ✗ · 618 ✗ · 617 ✗
   → Challenge(617) with the revealed paths: slashed
 ```
 
-Run live on Onyx with the trace withheld: claim #1 bisected and slashed at 617, claim #2 slashed by timeout, claim #3 (honest) answered a spot check and was finalized. Design, state machine, all 29 transactions and costs: **[docs/DATA_AVAILABILITY.md](docs/DATA_AVAILABILITY.md)**.
+Request bonds are held in escrow. A slash refunds every one to its watcher, and only an honest proposer collects them, at `Finalize`. Storage is packed so a request costs the watcher 12,400 ugnot in total.
+
+Run live on Onyx with the trace withheld: claim #1 bisected and slashed at 617 (the watcher netted **+966,600 ugnot** after every fee and deposit), claim #2 slashed by timeout after one answer, claim #3 (honest) answered a spot check and was finalized with bond + request bond. Design, the review that led here, all transactions and costs: **[docs/DATA_AVAILABILITY.md](docs/DATA_AVAILABILITY.md)**.
 
 ## Second use case: game replays
 
@@ -363,14 +366,14 @@ Every functional requirement of the product requirements document (v1.1), with i
 ## Tests
 
 ```bash
-./scripts/gnotest.sh           # GnoVM, the real thing: 43 tests incl. full realm and data-availability flows
+./scripts/gnotest.sh           # GnoVM, the real thing: 55 tests incl. full realm and data-availability flows
 ./scripts/gotest.sh            # p/life + p/trace on the Go toolchain: 25 tests
 ./scripts/typecheck_realm.sh   # realm against chain stubs, every failure path: 37 tests
 ./scripts/test_deploy.sh       # deploy.sh against a fake gnokey (live / absent / unknown / inert / failed sim)
 ./scripts/test_app_core.sh     # web engine == Go CLI: trace file, OpenClaim and Challenge arguments
 ```
 
-`r/arena/flow_gnovm_test.gno` runs open → challenge → slash and open → wait → finalize on the GnoVM with real crossing calls, a real banker and real block heights. `r/arena2/flow_gnovm_test.gno` runs the data-availability game the same way: a silent proposer slashed by timeout, a bisection to the lie with the trace withheld, an honest proposer that answers and finalizes, and the request rules (duplicates, wrong leaf, wrong path, coins, early slash).
+`r/arena/flow_gnovm_test.gno` runs open → challenge → slash and open → wait → finalize on the GnoVM with real crossing calls, a real banker and real block heights. `r/arena/v2/flow_gnovm_test.gno` runs the data-availability game the same way: a silent proposer slashed by timeout, a bisection to the lie with the trace withheld, an honest proposer that answers and finalizes, every watcher refunded after a silent slash, and the request rules (duplicates, wrong leaf, wrong path, coins, early slash). Every flow checks that the realm's balance equals what it owes. The 55 tests are 44 for the shipped packages and 11 for the two prototypes in `r/prototypes/`.
 
 Highlights:
 - The bit-parallel `Step` matches a cell-by-cell reference on random boards for 360 generations. Block, blinker across both torus edges, glider (home after 256 generations), extinction and overcrowding are all covered.
@@ -404,13 +407,14 @@ gno/
   p/trace/         Merkle trace, VerifyEndpoints, VerifyFraud       (pure)
   p/replay/        second use case: verifiable game replays         (pure)
   r/arena/         realm: claims, bonds, Render + GnoVM flow tests
-  r/arena2/        arena + data availability (RequestLeaf, RevealLeaf, SlashSilent)
+  r/arena/v2/      arena + data availability (RequestLeaf, RevealLeaf, SlashSilent, escrow)
+  r/prototypes/    arena2, arena3: earlier data-availability designs, kept because they are on Onyx
 cmd/falsis/        Go CLI with byte-identical copies of p/life and p/trace (+ bisect, reveal)
 app/               web app: index.html, hunt.js, app.js, learn.js, falsis-core.js
 demo/              public demo traces (honest, lie, lie-hashonly)
 docs/
   ARCHITECTURE.md  design, diagrams, invariants, cost model
-  DATA_AVAILABILITY.md  arena2: design and live Onyx run
+  DATA_AVAILABILITY.md  arena v2: design, review history, live Onyx run
   GAME_REPLAY.md   second use case
   deployments/     Onyx and mainnet records: tx hashes, gas, balances, logs
   test-results/    latest GnoVM run
@@ -419,7 +423,7 @@ scripts/           deploy, tests, bench, CLI sync
 
 ## Roadmap
 
-1. **arena2 and replay on mainnet:** published, waiting for the approvers to enable them.
+1. **Arena v2 and replay on mainnet:** replay is published and waiting for the approvers; arena v2 is next.
 2. **Generic step interface:** one realm that takes the step function as a parameter, so Life, replays and others share the claim lifecycle ([how](docs/ARCHITECTURE.md#12-extending-falsis)).
 3. **Commit-reveal challenges** against front-running.
 4. **Execution bisection** for states too large to recompute in one step.

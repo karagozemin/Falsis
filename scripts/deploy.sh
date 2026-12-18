@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Deploys Falsis in dependency order: p/life -> p/trace -> p/replay -> r/arena -> r/arena2.
+# Deploys Falsis in dependency order: p/life -> p/trace -> p/replay -> r/arena -> r/arena/v2.
 # PKGS picks the packages (default "life trace replay"; replay is the game-replay use case).
-# REALMS picks the realms (default "arena arena2"; arena2 adds the data-availability calls).
+# REALMS picks the realms (default "arena arena/v2"; arena/v2 adds the data-availability calls).
 # Works on Linux and macOS (bash 3.2+, perl).
 #
 #   ADDR=g1... KEY=mykey NET=testnet ./scripts/deploy.sh             # deploy to Onyx
@@ -23,7 +23,7 @@ WAIT="${WAIT:-600}"                # seconds to wait for each activation
 POLL="${POLL:-10}"                 # seconds between status queries
 SIMULATE="${SIMULATE:-0}"
 PKGS="${PKGS:-life trace replay}"
-REALMS="${REALMS:-arena arena2}"
+REALMS="${REALMS:-arena arena/v2}"
 KEY_PASSWORD_FILE="${KEY_PASSWORD_FILE:-}"  # optional: read the key password from this file
 
 case "$NET" in

@@ -55,7 +55,7 @@ replay.VerifyFraud(root, ticks, tick, prevState, prevPath, move, claimedLeaf, cl
 
 ## Plugging it into a realm
 
-`arena`/`arena2` hold claims, bonds, windows, payouts and the data-availability game; only the verifier differs. A replay leaderboard realm keeps the same lifecycle and calls `replay.VerifyFraud` where the arena calls `trace.VerifyFraud`, with the move read from the claim's stored input log. The generic version of this is roadmap item 1: one realm that takes the step function as a parameter.
+`arena` and arena v2 hold claims, bonds, windows, payouts and the data-availability game; only the verifier differs. A replay leaderboard realm keeps the same lifecycle and calls `replay.VerifyFraud` where the arena calls `trace.VerifyFraud`, with the move read from the claim's stored input log. The generic version of this is roadmap item 1: one realm that takes the step function as a parameter.
 
 Other computations that fit the same shape:
 - deterministic finance: interest, vesting or fee schedules computed over many periods

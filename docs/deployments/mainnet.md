@@ -102,6 +102,8 @@ Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena aren
 | Package | Block | Gas used | Tx hash | Status |
 |---|---|---|---|---|
 | `p/…/falsis/replay` | 2361331 | 10,832,840 | `DGwBFHhdPrAI6oXrwTBd8wot3bSDTGCllUEv0oO4OQg=` | inert, awaiting `enablepkg` |
-| `r/…/falsis/arena2` | 2361368 | 38,341,240 | `k3Xpb3dYM29oORjU6Wu0avZBZqfisTFqnistyeExWbw=` | inert, awaiting `enablepkg` |
+| `r/…/falsis/arena2` | 2361368 | 38,341,240 | `k3Xpb3dYM29oORjU6Wu0avZBZqfisTFqnistyeExWbw=` | inert; superseded by arena v2, do not enable |
 
 Cost: 100,000 ugnot in gas fees for both (deployer balance 2,182,000 → 2,082,000 ugnot). Once enabled, re-run the same command: it skips live packages and compares the on-chain source with the local build.
+
+**`arena2` is superseded and should not be enabled.** After it was published, a review found that it paid each request bond to the revealer, so a liar answering a 10-request bisection won back its 1 GNOT bond from the watcher. The fix, arena v2 (`r/…/falsis/arena/v2`: escrowed request bonds, packed storage), is live on Onyx and will be published on mainnet next ([details](../DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
