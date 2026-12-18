@@ -66,10 +66,10 @@ Falsis is deployed on **Gno.land mainnet (`gnoland-1`)** and **Onyx testnet (`on
 | Life engine | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life` | ✅ live | ✅ live |
 | Merkle trace | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace` | ✅ live | ✅ live |
 | Arena realm | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` | ✅ live | ✅ live |
-| Arena v2, data availability | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2` | ✅ live | ⏳ to be published |
+| Arena v2, data availability | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2` | ✅ live | ⏳ published, awaiting approval |
 | Game replays | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay` | ✅ live | ⏳ published, awaiting approval |
 
-The three core packages were enabled on mainnet by the Gno package approvers on 2026-12-18. `replay` is live on Onyx and was published on mainnet on 2026-12-18 (block 2361331); it becomes callable once the approvers enable it. Arena v2 is live on Onyx. Its first prototype, `arena2`, was also published on mainnet (block 2361368) but must not be enabled: a review found that its request bonds paid the liar ([details](docs/DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
+The three core packages were enabled on mainnet by the Gno package approvers on 2026-12-18. Arena v2 and `replay` are live on Onyx and were published on mainnet on 2026-12-18 (blocks 2367700 and 2361331); they become callable once the approvers enable them. Its first prototype, `arena2`, was also published on mainnet (block 2361368) but must not be enabled: a review found that its request bonds paid the liar ([details](docs/DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
 - Every on-chain `.gno` file was read back with `vm/qfile` and is byte-identical to this repository's build.
 - The full demo then ran on mainnet: a lie slashed at generation 617 and an honest claim finalized ([transactions](docs/deployments/mainnet.md#live-demo-on-mainnet)).
 - Then a two-wallet run: Alice lied, Bob found it on his own from the public trace and took her bond ([claim #3](#two-wallets-on-mainnet)).
@@ -255,7 +255,7 @@ Exit codes: `0` nothing to challenge, `1` error, `2` usage, `3` fraud found.
 
 - **Data availability.** Watchers need the leaf hashes: 1,025 × 32 bytes ≈ 33 KB (about 72 KB as JSON, 1.1 MB with boards).
   - In v1 (`arena`) a proposer who posts a lie and never publishes the trace cannot be challenged. v1 makes this visible: every claim must name a public `traceURI`, and the CLI refuses to propose without one.
-  - Arena v2 removes the assumption: a watcher demands leaves one at a time, a silent proposer is slashed by timeout, and a binary search over the answers ends at the lie ([live run on Onyx](docs/DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18)). Request bonds sit in escrow, so the watcher nets +0.967 GNOT on a 10-request bisection. It is live on Onyx.
+  - Arena v2 removes the assumption: a watcher demands leaves one at a time, a silent proposer is slashed by timeout, and a binary search over the answers ends at the lie ([live run on Onyx](docs/DATA_AVAILABILITY.md#live-run-on-onyx-2026-12-18)). Request bonds sit in escrow, so the watcher nets +0.967 GNOT on a 10-request bisection. It is live on Onyx and published on mainnet, awaiting approval.
 - **At least one honest watcher** must be online during the window (30 to 200,000 blocks). This is the standard optimistic assumption.
 - **Front-running.** A pending `Challenge` is public, and a copy that lands first takes the bond. The liar is still slashed. Commit-reveal challenges are on the roadmap.
 - Falsis is optimistic. It is secure when the trace is available and one honest watcher is online, and it does not claim more.
@@ -423,7 +423,7 @@ scripts/           deploy, tests, bench, CLI sync
 
 ## Roadmap
 
-1. **Arena v2 and replay on mainnet:** replay is published and waiting for the approvers; arena v2 is next.
+1. **Arena v2 and replay on mainnet:** published, waiting for the approvers to enable them.
 2. **Generic step interface:** one realm that takes the step function as a parameter, so Life, replays and others share the claim lifecycle ([how](docs/ARCHITECTURE.md#12-extending-falsis)).
 3. **Commit-reveal challenges** against front-running.
 4. **Execution bisection** for states too large to recompute in one step.

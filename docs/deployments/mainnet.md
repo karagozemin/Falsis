@@ -106,4 +106,14 @@ Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena aren
 
 Cost: 100,000 ugnot in gas fees for both (deployer balance 2,182,000 → 2,082,000 ugnot). Once enabled, re-run the same command: it skips live packages and compares the on-chain source with the local build.
 
-**`arena2` is superseded and should not be enabled.** After it was published, a review found that it paid each request bond to the revealer, so a liar answering a 10-request bisection won back its 1 GNOT bond from the watcher. The fix, arena v2 (`r/…/falsis/arena/v2`: escrowed request bonds, packed storage), is live on Onyx and will be published on mainnet next ([details](../DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
+**`arena2` is superseded and should not be enabled.** After it was published, a review found that it paid each request bond to the revealer, so a liar answering a 10-request bisection won back its 1 GNOT bond from the watcher. The fix is arena v2: escrowed request bonds and packed storage ([details](../DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
+
+## arena/v2 (2026-12-18)
+
+Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena arena/v2"`, `MAXDEP=1500000ugnot`). The four existing packages were skipped.
+
+| Package | Block | Gas used | Tx hash | Status |
+|---|---|---|---|---|
+| `r/…/falsis/arena/v2` | 2367700 | 41,370,321 | `FwlOpG4mqWNEmZ67Zi/uLl30dHjodONUCmpV0BuGAGA=` | inert, awaiting `enablepkg` |
+
+Deployer balance 5,674,600 → 5,554,600 ugnot. The approvers should enable `falsis/arena/v2` and `falsis/replay`, not `falsis/arena2`.

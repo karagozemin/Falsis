@@ -54,7 +54,7 @@ What is in the repo:
 
 ## Assumptions and limits
 
-- In `arena` (mainnet) the trace must be publicly available. Arena v2 enforces availability on-chain and is live on Onyx; mainnet is next.
+- In `arena` (mainnet) the trace must be publicly available. Arena v2 enforces availability on-chain and is live on Onyx and published on mainnet, awaiting approval.
 - At least one honest watcher must be online before the deadline.
 - A copied proof that lands first wins the bond. Commit-reveal is on the roadmap.
 - Opening a claim costs about 1.2 GNOT in gas and storage on top of the bond (measured).
