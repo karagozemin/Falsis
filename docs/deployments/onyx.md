@@ -111,3 +111,17 @@ Running 1,024 generations on-chain does not fit in one Onyx block. The same 1,02
 - The "storage fee" column is what the node reported as `STORAGE FEE`.
 - These figures are from Onyx. They are not mainnet figures.
 - The trace URIs point at `raw.githubusercontent.com/karagozemin/falsis/main/demo/…` (repository https://github.com/karagozemin/Falsis). All three resolve, and the `root` in each downloaded file equals the root stored in its claim (`ClaimInfo`).
+
+## Open claims for the Hunt view (2026-12-18)
+
+So the web app's Hunt view always has something real to catch, Bob (`g1eq02er…wzuf`) opened five claims on `r/…/falsis/arena` with the longest window the realm allows (200,000 blocks). Their traces, with boards, are public at `https://falsis.vercel.app/traces/`. A visitor who slashes one signs the `Challenge` in Adena and receives the 1 GNOT bond.
+
+| Claim | Seed | Lie | Block | Tx hash |
+|---|---|---|---|---|
+| #10 | Acorn | generation 333 | 1950426 | `FY8/cCjYedQBKouRAsHsCtbbljivfqlw0NTIDvc1vyU=` |
+| #11 | R-pentomino | generation 777 | 1950428 | `hkxnDCtyZxS18lfnyAgIm/ua93S4XdFVewR2tTruIHE=` |
+| #12 | Gosper glider gun | generation 501 | 1950429 | `YQ+mfzO0KIi8blB9mCK5gfvM2h0BiCNEW7BfD4QfQF4=` |
+| #13 | Diehard | generation 64 | 1950431 | `kxgCUdXZChADkyIQ6b2aZjAgkBq2kx+m2DMzl4joQUU=` |
+| #14 | Glider | none (honest) | 1950433 | `SEoPyzXqOYkYQjOQkFC2gvhE/3mrDkBMCm0ImCyS5uo=` |
+
+Each cost Bob about 1.18 GNOT in gas and storage plus the 1 GNOT bond. Before publishing, the Challenge arguments the browser builds for claim #10 were simulated against Onyx (`-simulate only`, 45,787,095 gas, `ClaimSlashed`); nothing was broadcast.
