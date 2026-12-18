@@ -94,3 +94,14 @@ Final state after both demos: 3 claims, 0 open, 2 slashed, 1 final, 0 GNOT locke
 **Mainnet matches Onyx.** `Challenge` used 45,744,929 gas on mainnet against an Onyx median of 45,753,132 (−0.02%); `OpenClaim` 40.0M and 39.9M, inside the Onyx range of 39.9M–41.4M; storage fees match the Onyx runs. The Onyx measurements in the README therefore hold for mainnet.
 
 The web app reads all three claims on mainnet (https://falsis.vercel.app/#net=mainnet) and its *Verify* view, run on claim #1, matches the trace to the on-chain claim and finds the lie at generation 617.
+
+## arena2 and replay (2026-12-18)
+
+Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena arena2"`, `MAXDEP=1500000ugnot`). The three existing packages were skipped as live and their source re-checked.
+
+| Package | Block | Gas used | Tx hash | Status |
+|---|---|---|---|---|
+| `p/…/falsis/replay` | 2361331 | 10,832,840 | `DGwBFHhdPrAI6oXrwTBd8wot3bSDTGCllUEv0oO4OQg=` | inert, awaiting `enablepkg` |
+| `r/…/falsis/arena2` | 2361368 | 38,341,240 | `k3Xpb3dYM29oORjU6Wu0avZBZqfisTFqnistyeExWbw=` | inert, awaiting `enablepkg` |
+
+Cost: 100,000 ugnot in gas fees for both (deployer balance 2,182,000 → 2,082,000 ugnot). Once enabled, re-run the same command: it skips live packages and compares the on-chain source with the local build.

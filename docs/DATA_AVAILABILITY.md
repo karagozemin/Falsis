@@ -14,7 +14,7 @@ v1 (`r/falsis/arena`) assumes the proposer publishes its trace. A proposer that 
 | Source | [`gno/r/arena2/`](../gno/r/arena2/) |
 | Tests | [`flow_gnovm_test.gno`](../gno/r/arena2/flow_gnovm_test.gno): 5 GnoVM flows |
 | CLI | `falsis reveal` (proposer), `falsis bisect` (watcher) |
-| Mainnet | not published yet: a new mainnet path needs GNOT and approver enablement |
+| Mainnet | published 2026-12-18, block 2361368, tx `k3Xpb3dYM29oORjU6Wu0avZBZqfisTFqnistyeExWbw=`; inert until the approvers enable it |
 
 ## Calls
 
