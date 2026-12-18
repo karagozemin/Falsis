@@ -9,7 +9,7 @@
     mainnet: { name: "Mainnet", chain: "gnoland-1", rpc: "https://rpc.gno.land", remote: "https://rpc.gno.land:443", web: "https://gno.land" },
     testnet: { name: "Onyx testnet", chain: "onyx-1", rpc: "https://rpc.onyx.testnets.gno.land", remote: "https://rpc.onyx.testnets.gno.land:443", web: "https://onyx.testnets.gno.land" },
   };
-  const C = { bg: "#14110F", grid: "#221C18", alive: "#F2B544", dim: "#7a5d24", red: "#FF4D4D", green: "#3DDC97" };
+  const C = { bg: "#0B0F1A", grid: "#161D30", alive: "#3CF2A6", dim: "#1d6e53", red: "#FF3D7F", green: "#4CC9FF" };
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const SAFE = /^[A-Za-z0-9._:\/@+-]+$/;
