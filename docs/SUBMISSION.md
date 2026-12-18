@@ -10,12 +10,12 @@ Gnome Tavern Hackathon (DoraHacks #2470).
 ## Details (top of the form)
 
 - **Mainnet deployment link:** https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
-  *(Falsis runs on Gno.land mainnet (gnoland-1) and Onyx testnet; the web app switches between both. Full demo on both: on mainnet 3 claims (2 lies slashed at generation 617, one of them by a second wallet; 1 honest claim finalized); on Onyx 12 claims, 8 lies slashed (one after a bisection with the trace withheld, one by timeout), 4 honest claims finalized.)*
+  *(Falsis runs on Gno.land mainnet (gnoland-1) and Onyx testnet; the web app switches between both. Full demo on both: on mainnet 3 claims (2 lies slashed at generation 617, one of them by a second wallet; 1 honest claim finalized); on Onyx 12 claims, 8 lies slashed (one after a bisection with the trace withheld, one by timeout), 4 honest claims finalized. Lying claims are also kept open on both networks (mainnet #4 and #5, Onyx #10–#13) so anyone can slash one from the app's Hunt view with Adena.)*
 - **Mainnet realm path:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena`
   (packages: `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life`, `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace`)
 - **Testnet (live, full demo):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
 - **Data availability (Onyx):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2
-- **Second use case, game replays (Onyx):** `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay
+- **Second use case, game replays (mainnet and Onyx):** `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay`
 - **Web app:** https://falsis.vercel.app (mirror: https://karagozemin.github.io/Falsis/)
 - **Repository:** https://github.com/karagozemin/Falsis (Apache-2.0)
 

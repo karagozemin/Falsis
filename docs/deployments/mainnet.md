@@ -101,7 +101,7 @@ Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena aren
 
 | Package | Block | Gas used | Tx hash | Status |
 |---|---|---|---|---|
-| `p/…/falsis/replay` | 2361331 | 10,832,840 | `DGwBFHhdPrAI6oXrwTBd8wot3bSDTGCllUEv0oO4OQg=` | inert, awaiting `enablepkg` |
+| `p/…/falsis/replay` | 2361331 | 10,832,840 | `DGwBFHhdPrAI6oXrwTBd8wot3bSDTGCllUEv0oO4OQg=` | **live** (enabled 2026-12-18; on-chain source matches the local build) |
 | `r/…/falsis/arena2` | 2361368 | 38,341,240 | `k3Xpb3dYM29oORjU6Wu0avZBZqfisTFqnistyeExWbw=` | inert; superseded by arena v2, do not enable |
 
 Cost: 100,000 ugnot in gas fees for both (deployer balance 2,182,000 → 2,082,000 ugnot). Once enabled, re-run the same command: it skips live packages and compares the on-chain source with the local build.

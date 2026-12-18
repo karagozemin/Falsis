@@ -67,9 +67,9 @@ Falsis is deployed on **Gno.land mainnet (`gnoland-1`)** and **Onyx testnet (`on
 | Merkle trace | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace` | ✅ live | ✅ live |
 | Arena realm | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` | ✅ live | ✅ live |
 | Arena v2, data availability | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena/v2` | ✅ live | ⏳ published, awaiting approval |
-| Game replays | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay` | ✅ live | ⏳ published, awaiting approval |
+| Game replays | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay` | ✅ live | ✅ live |
 
-The three core packages were enabled on mainnet by the Gno package approvers on 2026-12-18. Arena v2 and `replay` are live on Onyx and were published on mainnet on 2026-12-18 (blocks 2367700 and 2361331); they become callable once the approvers enable them. Its first prototype, `arena2`, was also published on mainnet (block 2361368) but must not be enabled: a review found that its request bonds paid the liar ([details](docs/DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
+The three core packages were enabled on mainnet by the Gno package approvers on 2026-12-18. `replay` was enabled on mainnet the same day. Arena v2 is live on Onyx and published on mainnet (block 2372086); it becomes callable once the approvers enable it. Its first prototype, `arena2`, was also published on mainnet (block 2361368) but must not be enabled: a review found that its request bonds paid the liar ([details](docs/DATA_AVAILABILITY.md#how-we-got-here-two-prototypes-and-a-review)).
 - Every on-chain `.gno` file was read back with `vm/qfile` and is byte-identical to this repository's build.
 - The full demo then ran on mainnet: a lie slashed at generation 617 and an honest claim finalized ([transactions](docs/deployments/mainnet.md#live-demo-on-mainnet)).
 - Then a two-wallet run: Alice lied, Bob found it on his own from the public trace and took her bond ([claim #3](#two-wallets-on-mainnet)).
@@ -286,15 +286,16 @@ Lying has negative expected value as long as one watcher is watching, and watchi
 
 ## Proven on a live chain
 
-Both networks run the same packages and the same demo: a lie at generation 617 slashed by one `Challenge`, an honest claim finalized after its window. Mainnet also ran a two-wallet demo, and Onyx ran the data-availability game on arena v2. Every transaction hash, gas figure and balance check is in the deployment records.
+Both networks run the same packages and the same demo: a lie at generation 617 slashed by one `Challenge`, an honest claim finalized after its window. Mainnet also ran a two-wallet demo, and Onyx ran the data-availability game on arena v2. Both networks also keep lying claims open for anyone to slash from the web app's Hunt view. Every transaction hash, gas figure and balance check is in the deployment records.
 
 | Result | Mainnet ([record](docs/deployments/mainnet.md#live-demo-on-mainnet)) | Onyx ([record](docs/deployments/onyx.md)) | Total |
 |---|---|---|---|
-| Claims opened (1,024 generations each) | **3** | **12** (9 on `arena`, 3 on arena v2) | **15** |
+| Claims opened (1,024 generations each) | **5** | **17** (14 on `arena`, 3 on arena v2) | **22** |
 | Lies slashed | **2** at generation 617, one by a second wallet | **8**: 6 by `Challenge`, 1 after a 10-step bisection with the trace withheld, 1 by timeout (`SlashSilent`) | **10** |
 | Honest claims finalized, bonds returned | **1** | **4** (by a third party) | **5** |
 | Invalid calls rejected against live state | **6** | **7** + an early `Finalize` | **14** |
-| Bonds locked after the demo | 0 GNOT | 0 GNOT | 0 GNOT |
+| Open now, waiting to be caught in the Hunt view | **2** lies ([#4](docs/deployments/mainnet.md#open-claims-for-the-hunt-view-2026-12-18), #5) | **5**: 4 lies, 1 honest ([#10–#14](docs/deployments/onyx.md#open-claims-for-the-hunt-view-2026-12-18)) | **7** |
+| Bonds stuck in settled claims | 0 GNOT | 0 GNOT | 0 GNOT |
 
 Mainnet's slashed claim:
 - Page: [claim #1, slashed at 617](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/1)
@@ -339,7 +340,7 @@ Run live on Onyx with the trace withheld: claim #1 bisected and slashed at 617 (
 
 ## Second use case: game replays
 
-The proof works for any deterministic step function. [`p/replay`](gno/p/replay/) applies it to a game: the player claims *seed + input log = score*, commits to every tick, and anyone who replays it off-chain proves a forged tick by re-running only that tick (`replay.VerifyFraud`). In the tests a player adds 50 points at tick 700 of 1,024 (claimed 140, real 90). The watcher finds tick 700 and the verifier re-runs one tick. Same Merkle tree, separate leaf domain, live on Onyx, playable in the web app under *How it works*. Details: **[docs/GAME_REPLAY.md](docs/GAME_REPLAY.md)**.
+The proof works for any deterministic step function. [`p/replay`](gno/p/replay/) applies it to a game: the player claims *seed + input log = score*, commits to every tick, and anyone who replays it off-chain proves a forged tick by re-running only that tick (`replay.VerifyFraud`). In the tests a player adds 50 points at tick 700 of 1,024 (claimed 140, real 90). The watcher finds tick 700 and the verifier re-runs one tick. Same Merkle tree, separate leaf domain, live on mainnet and Onyx, playable in the web app under *How it works*. Details: **[docs/GAME_REPLAY.md](docs/GAME_REPLAY.md)**.
 
 ## PRD traceability
 
@@ -423,7 +424,7 @@ scripts/           deploy, tests, bench, CLI sync
 
 ## Roadmap
 
-1. **Arena v2 and replay on mainnet:** published, waiting for the approvers to enable them.
+1. **Arena v2 on mainnet:** published, waiting for the approvers to enable it.
 2. **Generic step interface:** one realm that takes the step function as a parameter, so Life, replays and others share the claim lifecycle ([how](docs/ARCHITECTURE.md#12-extending-falsis)).
 3. **Commit-reveal challenges** against front-running.
 4. **Execution bisection** for states too large to recompute in one step.

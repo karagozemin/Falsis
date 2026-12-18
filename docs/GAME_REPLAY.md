@@ -5,6 +5,7 @@ Falsis is not specific to the Game of Life. Any deterministic `Step(state, input
 | | |
 |---|---|
 | Package (Onyx) | [`gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay`](https://onyx.testnets.gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay) |
+| Package (mainnet) | [`gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay`](https://gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay), live since 2026-12-18 |
 | Source | [`gno/p/replay/replay.gno`](../gno/p/replay/replay.gno) |
 | Tests | [`replay_test.gno`](../gno/p/replay/replay_test.gno): 5 GnoVM tests |
 | Browser demo | *How it works → Same proof, other computations* on https://falsis.vercel.app (a JS port that gives the same states, checked against the GnoVM) |
