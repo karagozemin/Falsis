@@ -1,4 +1,4 @@
-// Learn page demos: the arena2 bisection replayed from a real Onyx run, and
+// Learn page demos: the arena v2 bisection replayed from a real Onyx run, and
 // the game-replay use case (a JS port of gno/p/replay, same states and leaf
 // rules; the score it prints matches the GnoVM tests).
 (function () {
@@ -83,8 +83,8 @@
     go.disabled = false; go.querySelector("span").textContent = "Play it again";
   }
 
-  // ---------- arena2 bisection (real Onyx run, claim #1) ----------
-  const DA = { tx: "BH/bhEjBJSwd1Ha4SZGe6Mx99NmdRGkp2rswld3auf8=", block: 1938151,
+  // ---------- arena v2 bisection (real Onyx run, claim #1) ----------
+  const DA = { tx: "n5x2nXEe9m8EU5hSRlFw6DGv9Kpti9sB9DFIu6utY8k=", block: 1939117,
     steps: [[512, 1], [768, 0], [640, 0], [576, 1], [608, 1], [624, 0], [616, 1], [620, 0], [618, 0], [617, 0]] };
   let daRun = 0;
   async function runBisect() {
@@ -108,7 +108,7 @@
       await wait(520);
     }
     const li = document.createElement("li"); li.className = "end";
-    li.innerHTML = `616 matches, 617 differs → <b>Challenge(617)</b> slashed at block ${DA.block}`;
+    li.innerHTML = `616 matches, 617 differs → <b>Challenge(617)</b> slashed at block ${DA.block}. Watcher net <b class="mint">+0.967 GNOT</b>, every request bond refunded`;
     log.appendChild(li); log.scrollTop = log.scrollHeight;
     go.disabled = false; go.textContent = "Run it again";
   }
