@@ -1,3 +1,5 @@
+<p align="center"><img src="app/Falsis-Logo.png" width="160" alt="Falsis logo"></p>
+
 # Falsis — Life Arena
 
 **Compute anywhere. Verify on Gno.land.**
