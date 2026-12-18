@@ -372,8 +372,11 @@
     }
   }
   function nextClaim() {
-    const open = claims.filter((x) => s_open(x) && x !== cur);
-    if (open.length) return select(open[0]);
+    const open = claims.filter((x) => s_open(x) && x !== cur && !x.seen);
+    if (cur) cur.seen = true;
+    if (open.length) return select(open[rnd(open.length)]);
+    const any = claims.filter((x) => s_open(x) && x !== cur);
+    if (any.length) return select(any[rnd(any.length)]);
     toast("No open claims right now", "every claim on " + CH.NETS[CH.net()].name + " is settled", "run").done(2600);
     cur = null; claims.forEach((x) => x.el && x.el.setAttribute("aria-selected", "false"));
     $("work").hidden = true; $("intro").hidden = false; intro();
@@ -614,7 +617,7 @@
     $("feed-net").textContent = CH.net() === "mainnet" ? "mainnet" : "Onyx";
     if (open) {
       el.innerHTML = "<b>" + open + " open claim" + (open > 1 ? "s" : "") + " on " + esc(n) + "</b> right now. Everything here is real: claims are read from the realm, the trace is downloaded from the proposer's URL, and your <code>Challenge</code> is a transaction you sign in Adena.";
-      go.querySelector("span").textContent = "Hunt a live claim"; go.onclick = () => { ac(); const c = claims.find(s_open); if (c) select(c); };
+      go.querySelector("span").textContent = "Hunt a live claim"; go.onclick = () => { ac(); const o = claims.filter(s_open); if (o.length) select(o[rnd(o.length)]); };
     } else {
       el.innerHTML = "<b>No open claims on " + esc(n) + " right now:</b> every claim has been settled. Scan a settled one from the list to replay how it was judged, " +
         (CH.net() === "mainnet" ? "switch to Onyx testnet, " : "") + "or post a claim yourself. Everything here is real: claims come from the realm and transactions are signed in Adena.";
