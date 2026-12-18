@@ -339,8 +339,8 @@
 
   // ---------- leaf strip: every generation lights up as it is checked ----------
   function leafStrip(box, total, bad) {
-    box.innerHTML = '<div class="stripbox"><div class="striphead"><span>Trace · ' + total.toLocaleString("en-US") + ' leaves</span><span id="strip-c" class="mono">0</span></div><canvas id="strip"></canvas></div>';
-    const cv = $("strip"), cols = Math.min(103, total), rows = Math.ceil(total / cols), d = Math.min(2, window.devicePixelRatio || 1);
+    box.innerHTML = '<div class="stripbox"><div class="striphead"><span>Trace · ' + total.toLocaleString("en-US") + ' leaves</span><span id="lstrip-c" class="mono">0</span></div><canvas id="lstrip"></canvas></div>';
+    const cv = $("lstrip"), cols = Math.min(103, total), rows = Math.ceil(total / cols), d = Math.min(2, window.devicePixelRatio || 1);
     cv.style.aspectRatio = cols + " / " + rows;
     const W = Math.round(cv.clientWidth * d), H = Math.round(W * rows / cols); cv.width = W; cv.height = H;
     const x = cv.getContext("2d"), tw = W / cols, th = H / rows, g = Math.max(1, tw * 0.18);
@@ -351,8 +351,8 @@
         x.fillStyle = i < n ? C.alive : final && i === bad ? C.red : "#2b3657";
         x.fillRect((i % cols) * tw + g / 2, Math.floor(i / cols) * th + g / 2, tw - g, th - g);
       }
-      $("strip-c").textContent = n.toLocaleString("en-US") + " / " + total.toLocaleString("en-US") + (final && bad >= 0 ? " · generation " + bad + " breaks the rules" : final ? " · all valid" : "");
-      $("strip-c").style.color = final ? (bad >= 0 ? C.red : C.alive) : "";
+      $("lstrip-c").textContent = n.toLocaleString("en-US") + " / " + total.toLocaleString("en-US") + (final && bad >= 0 ? " · generation " + bad + " breaks the rules" : final ? " · all valid" : "");
+      $("lstrip-c").style.color = final ? (bad >= 0 ? C.red : C.alive) : "";
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { paint(upto, true); return Promise.resolve(); }
     return new Promise((done) => {
