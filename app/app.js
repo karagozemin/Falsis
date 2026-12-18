@@ -484,7 +484,13 @@
     await setNet(net, true);
     state.booting = false;
     if (deep) saveHash();
-    if (p.get("watch")) { $("w-claim").value = +p.get("watch"); selectTab("watch"); runWatch(); }
+    if (p.get("watch")) {
+      // Deep link: follow the check down the page so the verdict is in view.
+      $("w-claim").value = +p.get("watch"); selectTab("watch");
+      setTimeout(() => $("w-steps").scrollIntoView({ behavior: "smooth", block: "start" }), 300);
+      await runWatch();
+      if ($("w-out").textContent.trim()) $("w-out").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     if (p.get("demo") && state.tab === "create") $("demo-lie").click();
   }
   init();
