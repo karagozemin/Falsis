@@ -18,6 +18,7 @@ Gnome Tavern Hackathon (DoraHacks #2470).
 - **Second use case, game replays (Onyx):** `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/replay
 - **Web app:** https://falsis.vercel.app (mirror: https://karagozemin.github.io/Falsis/)
 - **Repository:** https://github.com/karagozemin/Falsis (Apache-2.0)
+- **Demo video:** https://youtu.be/69c5V5SAxvk
 
 ## Short description
 

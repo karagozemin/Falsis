@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://falsis.vercel.app/#tour"><b>Prove it in 30 seconds</b></a> ·
   <a href="https://falsis.vercel.app"><b>Web app</b></a> ·
-  <a href="https://youtu.be/buF-7wAmykY"><b>Demo video</b></a> ·
+  <a href="https://youtu.be/69c5V5SAxvk"><b>Demo video</b></a> ·
   <a href="docs/ARCHITECTURE.md"><b>Architecture</b></a> ·
   <a href="https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena"><b>Realm on mainnet</b></a> ·
   <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena"><b>Realm on Onyx</b></a> ·
@@ -86,7 +86,7 @@ gnokey query vm/qpkgmeta_json -remote https://rpc.gno.land:443 \
 | Web app | https://falsis.vercel.app (mirror: https://karagozemin.github.io/Falsis/) |
 | Realm, Onyx | https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena |
 | Realm, mainnet | https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena |
-| Demo video | https://youtu.be/buF-7wAmykY |
+| Demo video | https://youtu.be/69c5V5SAxvk |
 | Deployment records | [`docs/deployments/onyx.md`](docs/deployments/onyx.md) · [`docs/deployments/mainnet.md`](docs/deployments/mainnet.md) |
 
 ## The problem
