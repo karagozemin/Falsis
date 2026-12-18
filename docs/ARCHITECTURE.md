@@ -313,7 +313,7 @@ Nothing that comes from outside is trusted. Boards and leaves are accepted only 
 
 ## 8. Cost model
 
-Measured on Onyx. The figures are medians of three runs, with every transaction hash in [`deployments/onyx.md`](deployments/onyx.md).
+Measured on Onyx. The figures are medians of three runs, with every transaction hash in [`deployments/onyx.md`](deployments/onyx.md). The mainnet demo used the same gas price and gave the same numbers: `Challenge` 45,744,929 gas, 0.02% from the Onyx median ([`deployments/mainnet.md`](deployments/mainnet.md#live-demo-on-mainnet)).
 
 ```
 Gas per call, block limit = 3,000M

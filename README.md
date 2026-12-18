@@ -11,6 +11,7 @@
   <a href="https://falsis.vercel.app"><b>Web app</b></a> ·
   <a href="https://youtu.be/buF-7wAmykY"><b>Demo video</b></a> ·
   <a href="docs/ARCHITECTURE.md"><b>Architecture</b></a> ·
+  <a href="https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena"><b>Realm on mainnet</b></a> ·
   <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena"><b>Realm on Onyx</b></a> ·
   <a href="docs/deployments/onyx.md"><b>Every tx hash</b></a>
 </p>
@@ -60,7 +61,11 @@ Falsis is deployed on **Gno.land mainnet (`gnoland-1`)** and **Onyx testnet (`on
 | Merkle trace | `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace` | ✅ live | ✅ live |
 | Arena realm | `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena` | ✅ live | ✅ live |
 
-All three mainnet packages were enabled by the Gno package approvers on 2026-12-18. Every on-chain `.gno` file was read back with `vm/qfile` and is byte-identical to this repository's build. Check the status yourself:
+All three mainnet packages were enabled by the Gno package approvers on 2026-12-18.
+- Every on-chain `.gno` file was read back with `vm/qfile` and is byte-identical to this repository's build.
+- The full demo then ran on mainnet: a lie slashed at generation 617 and an honest claim finalized ([transactions](docs/deployments/mainnet.md#live-demo-on-mainnet)).
+
+Check the status yourself:
 
 ```bash
 gnokey query vm/qpkgmeta_json -remote https://rpc.gno.land:443 \
@@ -239,6 +244,8 @@ Exit codes: `0` nothing to challenge, `1` error, `2` usage, `3` fraud found.
 
 Measured on Onyx (1 ugnot per 1,000 gas). Each figure is the median of three runs with different seeds; runs 2 and 3 set a deposit cap on every transaction. Raw rows: [`onyx-bench.tsv`](docs/deployments/onyx-bench.tsv).
 
+Mainnet charges the same gas price, and its demo transactions land on the same numbers. `Challenge` used 45,744,929 gas on mainnet, 0.02% below the Onyx median. `OpenClaim` used 40.0M and 39.9M, and `Finalize` 4.9M.
+
 | Call | Gas used (median) | Storage fee (median) |
 |---|---|---|
 | `Bench(rpentomino, 1024)`, simulated | **out of gas** at the 3,000M block limit | — |
@@ -259,24 +266,28 @@ Lying has negative expected value as long as one watcher is watching, and watchi
 
 ## Proven on a live chain
 
-On Onyx, with every transaction hash, gas figure and balance check in [`docs/deployments/onyx.md`](docs/deployments/onyx.md):
+Both networks run the same packages and the same demo: a lie at generation 617 slashed by one `Challenge`, an honest claim finalized after its window. Every transaction hash, gas figure and balance check is in the deployment records.
 
-| Result | Count |
-|---|---|
-| Claims opened (1,024 generations each) | **9** |
-| Lies slashed at generation 617 (full-board and hash-only proofs) | **6** |
-| Honest claims finalized by a third party, bonds returned | **3** |
-| Invalid calls rejected against live state | **7** + an early `Finalize` |
-| Bonds locked after the demo | 0 GNOT |
+| Result | Mainnet ([record](docs/deployments/mainnet.md#live-demo-on-mainnet)) | Onyx ([record](docs/deployments/onyx.md)) | Total |
+|---|---|---|---|
+| Claims opened (1,024 generations each) | **2** | **9** | **11** |
+| Lies slashed at generation 617 | **1** (full board) | **6** (full board and hash only) | **7** |
+| Honest claims finalized, bonds returned | **1** | **3** (by a third party) | **4** |
+| Invalid calls rejected against live state | **6** | **7** + an early `Finalize` | **14** |
+| Bonds locked after the demo | 0 GNOT | 0 GNOT | 0 GNOT |
 
-The 7 rejected calls were:
+Mainnet's slashed claim:
+- Page: [claim #1, slashed at 617](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/1)
+- `Challenge` tx: `v/YP2iJ5h537THZio/zxLziMcJ2zYA/FaGtAzilyZIQ=`, block 2360088, 45,744,929 gas
+
+The rejected calls cover these cases:
 - a second challenge of a slashed claim
 - a challenge of a finalized claim
 - a second `Finalize`
 - `Finalize` on a slashed claim
 - `Finalize(99)`
-- coins sent to `Finalize`
-- coins sent to `Bench`
+- `Finalize` before the deadline
+- coins sent to `Finalize` and `Bench`
 
 Every demo trace is public in [`demo/`](demo/), and the root of each downloaded file equals the root stored on-chain.
 
@@ -289,13 +300,13 @@ Every functional requirement of the product requirements document (v1.1), with i
 | FR-01 | Deterministic Life engine, same canonical board in Go and Gno | ✅ | GnoVM + Go tests; `test_app_core.sh` (browser = CLI byte for byte) |
 | FR-02 | Merkle commitment: 1,025 leaves, depth 11, endpoint proofs, negative tests | ✅ | `p/trace` tests (wrong index, padding, path length) |
 | FR-03 | `OpenClaim`: min bond, window, URI, endpoints; a failed open leaves no state | ✅ | realm tests; 9 opens on Onyx |
-| FR-04 | `Challenge`: lie at 617, one `Step`, claim slashed | ✅ | 6 slashes on Onyx (full board and hash only) |
-| FR-05 | `Finalize` after the deadline by a third party, refund to the proposer | ✅ | 3 finalizations on Onyx; early `Finalize` rejected |
-| FR-06 | Single payout: replays and invalid states revert | ✅ | 7 rejected calls on live state; balance checks |
+| FR-04 | `Challenge`: lie at 617, one `Step`, claim slashed | ✅ | 1 slash on mainnet, 6 on Onyx (full board and hash only) |
+| FR-05 | `Finalize` after the deadline by a third party, refund to the proposer | ✅ | 1 finalization on mainnet, 3 by a third party on Onyx; early `Finalize` rejected on both |
+| FR-06 | Single payout: replays and invalid states revert | ✅ | 14 rejected calls on live mainnet and Onyx state; balance checks |
 | FR-07 | Watcher checks root, seed, gens, status, deadline; fail-closed | ✅ | `falsis watch`; web app *Verify* |
 | FR-08 | Trace host reachable and the file matches the root | ✅ | `demo/*.json` on GitHub raw, roots verified |
 | FR-09 | Render: SVG boards, diff, hash-only explanation, truncated-diff label | ✅ | on-chain claim pages; 128-cell diff test |
-| FR-10 | Deployment: three packages live, right chain, right source | ✅ | all three live on Onyx and mainnet; on-chain source byte-identical ([mainnet.md](docs/deployments/mainnet.md)) |
+| FR-10 | Deployment: three packages live, right chain, right source | ✅ | all three live on mainnet and Onyx; on-chain source byte-identical; full demo on both ([mainnet.md](docs/deployments/mainnet.md)) |
 | FR-11 | Script error handling: a failed simulation exits non-zero; `unknown` never publishes | ✅ | `test_deploy.sh` against a fake `gnokey` |
 | FR-12 | Storage-deposit cap and testnet default | ✅ | `-max-deposit` on the bench transactions; CLI defaults to testnet |
 | FR-13 | Benchmarks: 64/1,024 `Bench`, `Challenge`, real fee and deposit table | ✅ | three-run medians above |

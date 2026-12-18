@@ -5,7 +5,7 @@ Gnome Tavern Hackathon (DoraHacks #2470).
 ## Details (top of the form)
 
 - **Mainnet deployment link:** https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
-  *(Falsis runs on Gno.land mainnet (gnoland-1) and Onyx testnet; the web app switches between both. Full demo with real slashes on Onyx: 9 claims, 6 lies slashed, 3 honest claims finalized.)*
+  *(Falsis runs on Gno.land mainnet (gnoland-1) and Onyx testnet; the web app switches between both. Full demo on both: on mainnet a lie was slashed at generation 617 and an honest claim finalized; on Onyx 9 claims, 6 lies slashed, 3 honest claims finalized.)*
 - **Mainnet realm path:** `gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena`
   (packages: `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/life`, `gno.land/p/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/trace`)
 - **Testnet (live, full demo):** https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
@@ -35,6 +35,7 @@ What is in the repo:
 
 ## Evidence
 
+- **On mainnet:** claim #1 (lie at generation 617) slashed by one `Challenge` (45,744,929 gas, tx `v/YP2iJ5h537THZio/zxLziMcJ2zYA/FaGtAzilyZIQ=`); claim #2 (honest) finalized after its window. Every on-chain source file is byte-identical to the repository.
 - **On Onyx:** 9 claims. 3 honest claims finalized by a third party with the bond refunded; 6 lies (full board and hash only) slashed at generation 617 with the bond paid to the challenger. Balances were checked before and after. Seven replay or invalid calls were all rejected. Tx hashes: `docs/deployments/onyx.md`.
 - **Gas, median of 3 runs on Onyx:** `Challenge` 45.8M (full board) / 34.1M (hash only). `Bench(64)` 201.7M. `Bench(1024)` does not fit under the 3,000,000,000 block gas limit.
 - **Challenger net on Onyx:** +856,300 ugnot (1 GNOT bond − gas fee − storage fee).

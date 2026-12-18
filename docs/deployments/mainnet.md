@@ -41,10 +41,34 @@ gnokey query vm/qpkgmeta_json -remote https://rpc.gno.land:443 \
   -data gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena
 ```
 
-## After approval
+## Live demo on mainnet
 
-```bash
-ADDR=g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz KEY=falsis NET=mainnet ./scripts/deploy.sh
-```
+Run on 2026-12-18 (UTC) right after activation, with the same CLI and the same public trace files as the Onyx demo (`demo/lie.json`, `demo/honest.json`; both downloaded from their URLs and compared byte for byte with the local files first). One wallet played both roles, so the bond of the slashed claim went back to the same address; the slash itself is the real on-chain verdict. Gas price on mainnet: 1 ugnot per 1,000 gas, the same as Onyx.
 
-The script does not publish again: for each package it waits until the status is `live`, then compares every on-chain `.gno` file with the local build. Then the Onyx demo is repeated on mainnet (honest claim → finalize, lying claim → challenge), and its transactions are added here.
+| # | Step | Block | Gas used | Storage fee | Total tx cost | Tx hash |
+|---|---|---|---|---|---|---|
+| 1 | `OpenClaim`: R-pentomino, 1,024 gens, **lie at generation 617**, full boards, window 300 | 2360086 | 40,011,704 | 1,162,200 ugnot (11,622 B) | 1,262,200 ugnot | `SZPU4/AptFQybmiyUdEeNW/yEd11AlW7HygsFgINZEs=` |
+| 1 | `falsis watch -net mainnet`: trace matches claim #1 on-chain, **FRAUD at generation 617**, exit code 3 | — | — | — | — | — |
+| 1 | `Challenge` at generation 617, full board, `ClaimSlashed`, 1 GNOT bond paid to the challenger | 2360088 | 45,744,929 | 43,700 ugnot (437 B) | 143,700 ugnot | `v/YP2iJ5h537THZio/zxLziMcJ2zYA/FaGtAzilyZIQ=` |
+| 2 | `OpenClaim`: R-pentomino, 1,024 gens, honest, window 30 | 2360090 | 39,865,341 | 1,129,100 ugnot (11,291 B) | 1,229,100 ugnot | `rKgDog/hpxXBH9xfeyU23pZ0v6bHCqdX5fCHadzVSSA=` |
+| 2 | `falsis watch -net mainnet`: all 1,024 generations check out, nothing to challenge, exit code 0 | — | — | — | — | — |
+| 2 | `Finalize` after the deadline (block 2360120), `ClaimFinalized`, 1 GNOT bond returned | 2360124 | 4,859,296 | 2,000 ugnot (20 B) | 102,000 ugnot | `KKFeMxyPFG/0UK59UPGRZREd3RpM72VcEWIPzTEdv0s=` |
+
+The deployer balance went from 7,147,800 to 4,410,800 ugnot: −2,737,000 ugnot, exactly the sum of the four total tx costs, since both bonds came back.
+
+Final state: 2 claims, 0 open, 1 slashed, 1 final, 0 GNOT locked, 1 GNOT slashed. Claim pages: [#1 slashed at 617](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/1) · [#2 final](https://gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena:claim/2).
+
+**Rejected calls** (simulated against live mainnet state, nothing broadcast):
+
+| Call | Claim state | Realm answer |
+|---|---|---|
+| `Finalize(2)` before the deadline | open, block ≤ 2360120 | `arena: challenge window open until block 2360120` |
+| `Challenge(1, …)` again, valid proof | slashed | `arena: claim is slashed` |
+| `Finalize(1)` | slashed | `arena: claim is slashed` |
+| `Finalize(2)` again | final | `arena: claim is final` |
+| `Finalize(99)` | does not exist | `arena: no claim #99` |
+| `Finalize(2)` with `-send 5ugnot` | — | `arena: this call takes no coins; remove -send` |
+
+**Mainnet matches Onyx.** `Challenge` used 45,744,929 gas on mainnet against an Onyx median of 45,753,132 (−0.02%); `OpenClaim` 40.0M and 39.9M, inside the Onyx range of 39.9M–41.4M; storage fees match the Onyx runs. The Onyx measurements in the README therefore hold for mainnet.
+
+The web app reads both claims on mainnet (https://falsis.vercel.app/#net=mainnet) and its *Verify* view, run on claim #1, matches the trace to the on-chain claim and finds the lie at generation 617.
