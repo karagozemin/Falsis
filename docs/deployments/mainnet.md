@@ -117,3 +117,14 @@ Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena aren
 | `r/…/falsis/arena/v2` | 2367700 | 41,370,321 | `FwlOpG4mqWNEmZ67Zi/uLl30dHjodONUCmpV0BuGAGA=` | inert, awaiting `enablepkg` |
 
 Deployer balance 5,674,600 → 5,554,600 ugnot. The first enable attempt failed because the storage deposit needed more than the 1.5 GNOT `max_deposit` cap, so the same source was re-submitted at block 2372086 with a 10 GNOT cap (tx `5EhMpW13e3eqyiJ86mr7OxeoGS73m+aalTCs1mLdxoU=`, 41,985,888 gas; the creator may replace its own parked package). The approvers should enable `falsis/arena/v2` and `falsis/replay`, not `falsis/arena2`.
+
+## Open claims for the Hunt view (2026-12-18)
+
+Two lying claims with the longest window the realm allows (200,000 blocks), so visitors can catch a real lie on mainnet from the web app's Hunt view and sign the `Challenge` in Adena. Traces, with boards: `https://falsis.vercel.app/traces/mainnet-*.json`.
+
+| Claim | Proposer | Seed | Lie | Block | Tx hash | Tx cost |
+|---|---|---|---|---|---|---|
+| #4 | Alice `g194dl0…cvpz` | R-pentomino | generation 450 | 2372414 | `3tm4wi07TAwvRAxUKXoeyzew+DQ/TqogcvagY/ielmU=` | 1,177,900 ugnot + 1 GNOT bond |
+| #5 | Bob `g1eq02er…wzuf` | Acorn | generation 888 | 2372415 | `+XrByII+65sBZKiNI8gBoqKO8ZNchpQhL4w8LRPnEp8=` | 1,178,400 ugnot + 1 GNOT bond |
+
+The `Challenge` the browser builds for claim #5 was simulated on mainnet (`-simulate only`, 45,835,049 gas, `ClaimSlashed`); nothing was broadcast.
