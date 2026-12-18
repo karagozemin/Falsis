@@ -116,4 +116,4 @@ Published with `scripts/deploy.sh` (`PKGS="life trace replay" REALMS="arena aren
 |---|---|---|---|---|
 | `r/…/falsis/arena/v2` | 2367700 | 41,370,321 | `FwlOpG4mqWNEmZ67Zi/uLl30dHjodONUCmpV0BuGAGA=` | inert, awaiting `enablepkg` |
 
-Deployer balance 5,674,600 → 5,554,600 ugnot. The approvers should enable `falsis/arena/v2` and `falsis/replay`, not `falsis/arena2`.
+Deployer balance 5,674,600 → 5,554,600 ugnot. The first enable attempt failed because the storage deposit needed more than the 1.5 GNOT `max_deposit` cap, so the same source was re-submitted at block 2372086 with a 10 GNOT cap (tx `5EhMpW13e3eqyiJ86mr7OxeoGS73m+aalTCs1mLdxoU=`, 41,985,888 gas; the creator may replace its own parked package). The approvers should enable `falsis/arena/v2` and `falsis/replay`, not `falsis/arena2`.

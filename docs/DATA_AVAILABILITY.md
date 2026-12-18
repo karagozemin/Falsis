@@ -15,7 +15,7 @@ Arena v2 (`r/falsis/arena/v2`, `package arena`) removes that assumption. It keep
 | Source | [`gno/r/arena/v2/`](../gno/r/arena/v2/) |
 | Tests | [`flow_gnovm_test.gno`](../gno/r/arena/v2/flow_gnovm_test.gno): 6 GnoVM flows. Each one checks that the realm holds exactly what it owes. |
 | CLI | `falsis bisect` (watcher), `falsis reveal` (proposer) |
-| Mainnet | published 2026-12-18, block 2367700, tx `FwlOpG4mqWNEmZ67Zi/uLl30dHjodONUCmpV0BuGAGA=`; inert until the approvers enable it. The earlier prototype `arena2` is published but inert and must not be enabled ([why](#how-we-got-here-two-prototypes-and-a-review)). |
+| Mainnet | published 2026-12-18, re-submitted at block 2372086 with a higher deposit cap (tx `5EhMpW13e3eqyiJ86mr7OxeoGS73m+aalTCs1mLdxoU=`); inert until the approvers enable it. The earlier prototype `arena2` is published but inert and must not be enabled ([why](#how-we-got-here-two-prototypes-and-a-review)). |
 
 ## Calls
 
