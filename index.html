@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Falsis · Liar hunt</title>
-<meta name="description" content="Be the watcher. Catch proposers who lie about off-chain computation, prove it with one step on Gno.land, take their bond.">
+<title>Falsis · Compute 1,024 steps off-chain. Prove a lie in one.</title>
+<meta name="description" content="Falsis makes expensive computations independently verifiable on Gno.land. Compute 1,024 steps off-chain; prove a lie in one transaction and take the liar's bond.">
 <meta name="theme-color" content="#0B0F1A">
 <link rel="icon" type="image/png" href="Falsis-Logo.png">
 <link rel="apple-touch-icon" href="Falsis-Logo.png">
-<meta property="og:title" content="Falsis">
-<meta property="og:description" content="Catch proposers who lie about off-chain computation and slash them with one step on Gno.land.">
+<meta property="og:title" content="Falsis: compute 1,024 steps off-chain, prove a lie in one">
+<meta property="og:description" content="Falsis makes expensive computations independently verifiable on Gno.land. Live on mainnet.">
 <meta property="og:image" content="https://falsis.vercel.app/Falsis-Logo.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:image" content="https://falsis.vercel.app/Falsis-Logo.png">
@@ -220,6 +220,25 @@ code{font-family:var(--mono);font-size:.88em;background:var(--s2);padding:1px 6p
 .assume li{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--mute);font-size:14px}
 .assume b{color:var(--ink)}
 
+.da{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:18px}
+.da-text p{margin:0 0 12px;color:var(--mute)}.da-text p code,.rp-text p code{color:var(--sky)}
+.da-stats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.da-viz{min-width:0;display:flex;flex-direction:column;gap:8px}
+.da-track{position:relative;height:44px;border-radius:12px;background:var(--s3);overflow:hidden}
+.da-range{position:absolute;top:0;bottom:0;left:0;width:100%;background:linear-gradient(90deg,rgba(76,201,255,.18),rgba(255,61,127,.25));border-left:2px solid var(--mint);border-right:2px solid var(--pink);transition:left .45s cubic-bezier(.2,1,.3,1),width .45s cubic-bezier(.2,1,.3,1)}
+.da-tick{position:absolute;top:6px;bottom:6px;width:3px;margin-left:-1px;border-radius:2px;animation:pop .4s both}.da-tick.ok{background:var(--mint)}.da-tick.bad{background:var(--pink)}
+.da-axis{display:flex;justify-content:space-between;font:600 12px var(--mono);color:var(--mute)}
+.da-log{list-style:none;margin:0;padding:0;max-height:250px;overflow:auto;display:grid;gap:4px;font:500 13px var(--mono)}
+.da-log li{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-radius:10px;background:var(--s2);animation:tin .3s both}
+.da-log li span{color:var(--mute);min-width:2.2em}.da-log li .m{color:var(--ink);flex:1;min-width:0}.da-log li em{font-style:normal}.da-log li small{color:var(--mute);white-space:nowrap}
+.da-log li.end{display:block;background:rgba(255,61,127,.14);color:var(--ink)}.da-log li.hint{color:var(--mute);background:transparent}
+.rp{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start;background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:18px}
+.rp canvas{width:100%;aspect-ratio:1;border-radius:14px;border:1px solid var(--line);image-rendering:pixelated;background:var(--bg)}
+.rp-text p{margin:0 0 12px;color:var(--mute)}
+.rp-score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.rp-score div{background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:10px 12px}.rp-score small{display:block;color:var(--mute);font-size:12px}
+.rp-score b{font:900 26px/1.1 var(--disp)}.rp-out{min-height:3em;font-size:14px}.rp-out code{color:var(--sky)}
+@media(max-width:760px){.da,.rp{grid-template-columns:minmax(0,1fr)}.rp canvas{max-width:320px}}
 #console{max-width:1240px;margin:0 auto;padding:22px max(3vw,16px) 60px}
 .chead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:6px}
 .chead h1{font:900 clamp(26px,3.4vw,40px)/1.05 var(--disp);margin:0 0 6px;letter-spacing:-.02em}
@@ -276,7 +295,7 @@ pre.cmd{background:#070a12;border:1px solid var(--line);border-radius:12px;paddi
 .stripbox.hit{animation:hit .55s}
 @keyframes hit{15%{border-color:var(--pink);box-shadow:0 0 0 4px rgba(255,61,127,.25)}35%{transform:translateX(-6px)}55%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 .striphead{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--mute);margin-bottom:8px;flex-wrap:wrap;font-weight:700}
-#lstrip{display:block;width:100%}
+.lstrip{display:block;width:100%}
 .sheet{position:fixed;inset:0;z-index:57;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,0);transition:background .25s}
 .sheet[hidden]{display:none}
 .sheet.show{background:rgba(5,8,15,.7)}
@@ -296,6 +315,36 @@ pre.cmd{background:#070a12;border:1px solid var(--line);border-radius:12px;paddi
 .brand img{width:34px;height:34px;border-radius:9px;display:block}
 .hero-logo{width:96px;height:96px;border-radius:24px;display:block;margin:0 auto -4px}
 footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:18px max(3vw,16px) calc(18px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.slogan{margin:10px 0 -6px;font:700 15px var(--sans);color:var(--mute)}.slogan b{color:var(--mint)}
+.ctas{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.tour-hint{margin-top:2px}
+.tour{position:fixed;inset:0;z-index:56;display:grid;place-items:start center;overflow:auto;padding:max(3vh,16px) 16px;background:rgba(5,8,15,0);transition:background .25s}
+.tour[hidden]{display:none}.tour.show{background:rgba(5,8,15,.82);backdrop-filter:blur(6px)}
+.tour-card{width:min(1000px,100%);background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:22px clamp(16px,3vw,30px) 24px;box-shadow:0 30px 90px rgba(0,0,0,.6);transform:translateY(16px);opacity:0;transition:transform .35s cubic-bezier(.2,1.3,.4,1),opacity .2s}
+.tour.show .tour-card{transform:none;opacity:1}
+.tour-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tour-head small{font:700 12px var(--sans);color:var(--mint)}
+.tour-head h2{margin:2px 0 10px;font:900 clamp(22px,3vw,30px)/1.1 var(--disp);letter-spacing:-.02em}
+.tour-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}
+.tour-steps li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;animation:slidein .3s}
+.tour-steps .ic{flex:none;width:20px;height:20px;border-radius:50%;margin-top:1px;border:2px solid var(--line);display:grid;place-items:center;font:900 12px var(--sans)}
+.tour-steps li.run .ic{border-color:var(--sky);border-top-color:transparent;animation:spin .8s linear infinite}
+.tour-steps li.ok .ic{background:var(--mint);border-color:var(--mint);color:#06110c}.tour-steps li.ok .ic::after{content:"✓"}
+.tour-steps li.bad .ic{background:var(--pink);border-color:var(--pink);color:#fff}.tour-steps li.bad .ic::after{content:"!"}
+.tour-steps li.run .tx{color:var(--mute)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tour-stage{display:grid;gap:14px}.tour-stage figure{margin:0}.tour-stage canvas.board{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}
+.tour-stage figcaption{font-size:12.5px;color:var(--mute);margin-top:6px}
+.tour-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;animation:slidein .35s}
+.tour-proof div{background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tour-proof b{display:block;font:900 24px var(--disp);color:var(--sun)}.tour-proof div:first-child b{color:var(--mint)}
+.tour-proof span{font-size:12.5px;color:var(--mute)}
+#tour-end{margin-top:16px;animation:slidein .35s}
+.tour-verdict{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(60,242,166,.12),rgba(76,201,255,.08));border:1px solid rgba(60,242,166,.35)}
+.tour-verdict div{text-align:center}.tour-verdict small{display:block;font:700 12px var(--sans);color:var(--mute)}
+.tour-verdict b{font:900 clamp(22px,3vw,30px) var(--disp);color:var(--pink)}.tour-verdict .eq{font:900 34px var(--disp);color:var(--mint)}
+#tour-end .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:640px){.tour-proof{grid-template-columns:minmax(0,1fr)}.tour-verdict{flex-direction:column;gap:4px}.tour-verdict .eq{line-height:1}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -325,6 +374,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
     <section class="pane insp" id="insp" aria-live="polite">
       <div class="intro" id="intro">
         <img class="hero-logo" src="Falsis-Logo.png" alt="Falsis" width="96" height="96">
+        <p class="slogan">Compute 1,024 steps off-chain. <b>Prove a lie in one.</b></p>
         <h1>Someone is <em>lying</em> about their math. Catch them.</h1>
         <p>Proposers post the result of a 1,024-step computation with a GNOT bond. Running it on-chain would never fit in a block, so nobody checks… except you. Find the one wrong step, prove it with a single on-chain step, and the bond is yours.</p>
         <div class="how">
@@ -333,7 +383,8 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
           <div><i style="background:rgba(255,61,127,.15);color:var(--pink)">3</i><b>Spot</b><span>Tap the cell that breaks the rules.</span></div>
           <div><i style="background:rgba(255,210,63,.15);color:var(--sun)">4</i><b>Slash</b><span>Submit a two-path proof. Take the bond.</span></div>
         </div>
-        <button class="cta pink pulse" id="go"><span>Hunt my first liar</span></button>
+        <div class="ctas"><button class="cta pink pulse" id="go"><span>Hunt my first liar</span></button><button class="cta" data-tour id="tour-go"><span>Prove it in 30 seconds</span></button></div>
+        <p class="small tour-hint">No wallet needed: re-check a real lie slashed on Gno.land mainnet, right in your browser.</p>
         <p class="small">Practice arena: simulated proposers, real Falsis engine in your browser. Ready for the real thing? <button class="lnk" data-view="chain">Open the Chain view</button>, connect Adena and slash a real lie on Onyx or mainnet.</p>
       </div>
 
@@ -380,7 +431,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
       <div class="pane real">
         <h2>This happened for real</h2>
         <p>Same packages on Gno.land mainnet and Onyx testnet: lies slashed at generation 617, honest claims finalized.</p>
-        <div class="nums"><div><b>11</b><small>claims</small></div><div><b class="pink">7</b><small>slashed</small></div><div><b class="mint">4</b><small>final</small></div></div>
+        <div class="nums"><div><b>15</b><small>claims</small></div><div><b class="pink">10</b><small>slashed</small></div><div><b class="mint">5</b><small>final</small></div></div>
         <button class="lnk" data-view="chain">Open the live realm →</button>
       </div>
     </aside>
@@ -480,8 +531,8 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
 
 <main class="view" id="view-learn" hidden>
   <div class="learn">
-    <h1>Long computations, settled by one step.</h1>
-    <p class="lede">Falsis is optimistic verifiable computation on Gno.land. A result stands unless someone proves a single transition wrong. The proof is two Merkle paths and one board, so the realm only ever runs one generation of Conway's Game of Life (64×64 torus, B3/S23), never all 1,024.</p>
+    <h1>Compute 1,024 steps off-chain. Prove a lie in one.</h1>
+    <p class="lede">Falsis makes expensive computations independently verifiable on Gno.land. A result stands unless someone proves a single transition wrong. The proof is two Merkle paths and one board, so the realm only ever runs one generation of Conway's Game of Life (64×64 torus, B3/S23), never all 1,024.</p>
     <h2>Four calls</h2>
     <div class="steps4">
       <div><code>OpenClaim</code><b>Claim</b><p>Seed, final board, the root over all 1,025 generations, two endpoint proofs and a bond of at least 1 GNOT. Both ends are bound to the root.</p></div>
@@ -497,16 +548,40 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
       <div><div class="lab"><span><code>Challenge</code> leaf hash only</span><b class="mint">34.1M</b></div><div class="tr"><div class="fl" style="width:1.14%"></div></div></div>
       <p class="small muted" style="margin:0">Gas used on Onyx testnet, median of three runs. Full bar = the 3,000M block gas limit.</p>
     </div>
+    <h2>Trace withheld? Ask for it.</h2>
+    <div class="da">
+      <div class="da-text">
+        <p>The <code>arena2</code> realm closes the data-availability gap. A watcher bonds 0.1&nbsp;GNOT and asks for one leaf with <code>RequestLeaf</code>. The proposer has 30 blocks to answer with <code>RevealLeaf</code>, which the realm checks against the root. If it stays silent, anyone calls <code>SlashSilent</code> and the bond goes to the watcher. Each answer halves the search: 1,024 generations take 10 requests, then the usual one-step <code>Challenge</code> uses the paths already on-chain.</p>
+        <div class="da-stats"><span class="pill">requests <b>log₂ 1024 = 10</b></span><span class="pill">answer within <b>30 blocks</b></span><span class="pill">request bond <b>0.1 GNOT</b></span></div>
+        <button class="ghost" id="da-go">Replay the Onyx bisection</button>
+        <p class="small muted">A real run on Onyx: <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/1" target="_blank" rel="noopener">arena2 claim #1</a> was bisected to 617 and slashed; <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/2" target="_blank" rel="noopener">claim #2</a> ignored a request and was slashed by timeout; <a href="https://onyx.testnets.gno.land/r/g194dl0jcucqzqmzlzvhm9vpwq6lev5kn7hxcvpz/falsis/arena2:claim/3" target="_blank" rel="noopener">claim #3</a> answered and was finalized.</p>
+      </div>
+      <div class="da-viz" aria-label="Bisection over 1,024 generations">
+        <div class="da-track"><div class="da-range" id="da-range"></div></div>
+        <div class="da-axis"><span>0</span><span>512</span><span>1024</span></div>
+        <ol class="da-log" id="da-log"><li class="hint">Press the button: every line is a real Onyx transaction.</li></ol>
+      </div>
+    </div>
+    <h2>Same proof, other computations: game replays</h2>
+    <div class="rp">
+      <canvas id="rp-cv" width="320" height="320" aria-label="Orchard replay"></canvas>
+      <div class="rp-text">
+        <p>A leaderboard should only accept real high scores. <code>p/replay</code> applies the same one-step proof to a deterministic game: the player claims <i>seed + input log = score</i>, commits to every tick's state, and anyone who replays it off-chain proves a forged tick by re-running that one tick. Same Merkle tree as Life, its own leaf domain. Live on Onyx, 5 GnoVM tests.</p>
+        <div class="rp-score"><div><small>tick</small><b id="rp-t">0</b></div><div><small>real score</small><b id="rp-h" class="mint">0</b></div><div><small>claimed score</small><b id="rp-c">0</b></div></div>
+        <button class="cta" id="rp-go"><span>Play a forged replay</span></button>
+        <p id="rp-out" class="rp-out" aria-live="polite"></p>
+      </div>
+    </div>
     <h2>Measured, not promised</h2>
     <div class="ev">
-      <div><b>11</b><span>claims opened on mainnet and Onyx</span></div>
-      <div><b class="pink">7</b><span>lies slashed at generation 617, one of them on mainnet</span></div>
-      <div><b class="mint">4</b><span>honest claims finalized, bonds returned</span></div>
+      <div><b>15</b><span>claims opened on mainnet and Onyx</span></div>
+      <div><b class="pink">10</b><span>lies slashed, two on mainnet, one by timeout for withheld data</span></div>
+      <div><b class="mint">5</b><span>honest claims finalized, bonds returned</span></div>
       <div><b class="sun">+0.856</b><span>GNOT challenger net on one slash, after gas and storage</span></div>
     </div>
     <h2>What you still have to trust</h2>
     <ul class="assume">
-      <li><b>Data availability.</b> The trace must be public; a root alone does not make it so.</li>
+      <li><b>Data availability.</b> In v1 the trace must be public. <code>arena2</code> lets a watcher demand any leaf and slashes a proposer that stays silent.</li>
       <li><b>One honest watcher</b> must be online before the deadline.</li>
       <li><b>Front-running.</b> A copied proof that lands first wins; commit-reveal is on the roadmap.</li>
       <li><b>Cost.</b> Opening a claim costs about 1.2 GNOT in gas and storage on top of the bond.</li>
@@ -523,11 +598,18 @@ footer{position:relative;z-index:1;border-top:1px solid var(--line);color:var(--
   <div id="sh-title"></div><p id="sh-sub"></p><div id="sh-detail" class="mono"></div>
   <button class="cta" id="sh-ok"><span>Done</span></button></div></div>
 <div id="payout" hidden><div class="card"><span class="tag">SLASHED</span><div class="amt" id="po-amt">+0.856</div><p id="po-sub"></p><div class="row2"><span class="pill">gas <b>45.8M</b></span><span class="pill">block <b id="po-blk"></b></span></div></div></div>
+<div id="tour" class="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tour-h"><div class="tour-card">
+  <div class="tour-head"><div><small>No wallet · live Gno.land mainnet data</small><h2 id="tour-h">Prove a lie in 30 seconds</h2></div><button class="iconbtn" id="tour-close" aria-label="Close" hidden>✕</button></div>
+  <ol id="tour-steps" class="tour-steps" aria-live="polite"></ol>
+  <div id="tour-stage" class="tour-stage"></div>
+  <div id="tour-end" hidden></div>
+</div></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <script src="falsis-core.js"></script>
 <script src="presets.js"></script>
 <script src="hunt.js"></script>
 <script src="app.js"></script>
+<script src="learn.js"></script>
 </body>
 </html>
