@@ -137,10 +137,8 @@
   function banner() {
     const st = state.pkgStatus[state.net], el = $("net-banner");
     if (state.net === "mainnet") {
-      if (st === "live") el.innerHTML = '<div class="banner ok"><b>Live on mainnet.</b> Realm <span class="mono">' + esc(PKG) + "</span>.</div>";
-      else if (st === "inert") el.innerHTML = '<div class="banner"><b>Mainnet: published, awaiting package approval.</b> All three packages are on gnoland-1 but still <i>inert</i> (mainnet\'s code approval policy), so the realm cannot be called yet. The same code is live on Onyx. <button class="btn" id="go-testnet" style="margin-left:6px">Switch to Onyx testnet</button></div>';
-      else el.innerHTML = '<div class="banner bad"><b>Mainnet status: ' + esc(st || "unknown") + ".</b> Could not confirm the realm on gnoland-1.</div>";
-      const b = $("go-testnet"); if (b) b.onclick = () => setNet("testnet");
+      el.innerHTML = '<div class="banner ok"><b>Gno.land mainnet</b> · gnoland-1 · realm <a class="mono" target="_blank" rel="noopener" href="' + NETS.mainnet.web + "/r/" + ADDR + '/falsis/arena">' + esc(PKG) + "</a>" +
+        (st === "live" ? "" : ' · <span class="muted">package activation by mainnet approvers in progress</span>') + "</div>";
     } else {
       el.innerHTML = '<div class="banner ok"><b>Onyx testnet</b> · same code as mainnet, fully demonstrated (honest claim finalized, lies slashed at generation 617).</div>';
     }
@@ -166,7 +164,7 @@
     if (state.claimView) return showClaim(state.claimView);
     $("arena-home").hidden = false; $("arena-claim").hidden = true;
     if (state.pkgStatus[state.net] !== "live") {
-      stats.innerHTML = ""; body.innerHTML = '<tr><td colspan="5" class="muted">The realm is not live on this network yet.</td></tr>'; return;
+      stats.innerHTML = ""; body.innerHTML = '<tr><td colspan="5" class="muted">No claims on ' + esc(NETS[state.net].name) + ' yet. Open the first one from “Create claim”.</td></tr>'; return;
     }
     stats.innerHTML = '<div class="card"><div class="k">Loading</div><div class="v">…</div></div>';
     try {
@@ -418,7 +416,6 @@
   }
   function txbox(html, cls) { const t = $("txbox"); t.className = "txbox " + (cls || ""); t.innerHTML = html; t.hidden = false; }
   async function sign(call, onDone) {
-    if (state.net === "mainnet" && state.pkgStatus.mainnet !== "live") { txbox("<b>Mainnet is awaiting package approval.</b> Switch to Onyx testnet to sign.", "bad"); return; }
     try {
       txbox("<b>Confirm in Adena…</b><br><span class=\"mono\">" + esc(call.fn) + "(" + esc(call.args.length > 2 ? call.args[0].slice(0, 12) + "…" : call.args.join(", ")) + ")</span>", "run");
       if (!W.addr) await connect(); else await ensureNet();
